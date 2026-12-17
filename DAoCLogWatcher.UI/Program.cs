@@ -40,7 +40,7 @@ internal sealed class Program
 		// instead of grouping the window under the launcher entry:
 		//   - AppImage: Velopack generates DAoCLogWatcher.desktop with StartupWMClass=DAoCLogWatcher
 		//               (derived from --packId in appimage/build-appimage.sh).
-		//   - Flatpak / dev runs: flatpak/io.github.zzerker.DAoCLogWatcher.desktop.
+		//   - Dev runs and the plain archive: no .desktop file, so the class below is only a stable fallback.
 		// $APPIMAGE is set only by the AppImage runtime, so use it to select the matching class.
 		var wmClass = Environment.GetEnvironmentVariable("APPIMAGE") is not null
 			              ? "DAoCLogWatcher"

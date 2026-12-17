@@ -230,7 +230,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Updates" IsVisible="{Binding SettingsPopup.IsUpdaterAvailable}">
+            <TabItem Header="Updates">
                 <ScrollViewer Padding="16,0,6,0" VerticalScrollBarVisibility="Auto">
                     <controls:SettingsSection Header="Updates">
                         <controls:SettingsSection.SectionContent>

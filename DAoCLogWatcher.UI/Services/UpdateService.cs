@@ -1,10 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using DAoCLogWatcher.UI.Models;
-#if !FLATPAK
 using Velopack;
 using Velopack.Sources;
-#endif
 
 namespace DAoCLogWatcher.UI.Services;
 
@@ -14,11 +12,9 @@ public sealed class UpdateService: IUpdateService
 
 	private readonly AppSettings settings;
 
-#if !FLATPAK
 	private UpdateInfo? pendingUpdate;
 	private Task? downloadTask;
 	private bool downloadFailed;
-#endif
 
 	public UpdateService(AppSettings settings)
 	{
@@ -37,9 +33,6 @@ public sealed class UpdateService: IUpdateService
 	/// </summary>
 	public async Task<(string? VersionText, bool Available)> CheckForUpdatesAsync()
 	{
-#if FLATPAK
-		return await Task.FromResult<(string?, bool)>((null, false));
-#else
 		try
 		{
 			// A fresh check supersedes any earlier failed download attempt.
@@ -89,15 +82,11 @@ public sealed class UpdateService: IUpdateService
 			this.ReportError("check", ex);
 			return (null, false);
 		}
-#endif
 	}
 
 	/// <summary>Waits for the background download if still in progress; no-op when no update is pending.</summary>
 	public async Task ApplyAndRestartAsync()
 	{
-#if FLATPAK
-		await Task.CompletedTask;
-#else
 		if(this.downloadTask != null)
 		{
 			await this.downloadTask;
@@ -122,7 +111,6 @@ public sealed class UpdateService: IUpdateService
 		{
 			this.ReportError("apply", ex);
 		}
-#endif
 	}
 
 	private void ReportError(string context, Exception ex)
