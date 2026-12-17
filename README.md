@@ -5,7 +5,7 @@
 ![CI](https://img.shields.io/github/actions/workflow/status/ZZerker/DAoCLogWatcher/ci.yml?branch=main)
 [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/V7Z5y3Ke9v)
 
-A real-time tracker for **Dark Age of Camelot (Eden)**. Point it at your `chat.log` and see how many realm points you are earning, where they come from, how fast they roll in, live combat numbers, and a server-wide frontier map with kill heat, keep ownership, fights, campaign events and relics pulled from the Eden warmap. Everything updates while you play, in the main window and in an in-game overlay.
+A real-time tracker for **Dark Age of Camelot** on **Eden** and **Blackthorn** (Blackthorn support is in beta). Point it at your `chat.log` and see how many realm points you are earning, where they come from, how fast they roll in, live combat numbers, and a server-wide frontier map with kill heat, keep ownership and relics, fed live by the Eden warmap or the Blackthorn herald. The app detects which server you play on from the log format itself, or you can pin one in **Settings > Server**. Everything updates while you play, in the main window and in an in-game overlay.
 
 ![DAoC Log Watcher screenshot](DAoCLogWatcher.Core/TestFiles/DAoC_Log_Watcher.png)
 
@@ -29,7 +29,7 @@ Beta builds: **Settings > Updates > Use pre-releases**. Flatpak and a plain arch
 ## Features
 
 **Realm points**
-- Live RP tracking as the game writes the log, broken down by source: player kills (with victim), campaign quests, battle ticks, tower and keep captures, assault orders, support, relic captures, timed missions
+- Live RP tracking as the game writes the log, broken down by source: player kills (with victim), campaign quests, battle ticks, tower and keep captures, assault orders, support, relic captures, timed missions, and on Blackthorn rested bonus rides (shown under the source they accompany)
 - Rolling 1-hour RP/h plus the session average, cumulative RP and RP/h charts
 - Session browser to replay any past session from `chat.log` by date and time, time filters for live tailing ("1h ago" to "1 week ago" or custom)
 - Session history with totals, best session, best RP/h, and a per-session list filterable by character
@@ -53,7 +53,8 @@ Beta builds: **Settings > Updates > Use pre-releases**. Flatpak and a plain arch
 - Kill heatmap of every kill message on the server (not only yours) with keep and tower icons coloured by owner, burning keeps, active fights and group positions
 - Campaign events (spawns, missions) as a widget and as map markers with "show on map", and relic ownership drawn on the map and in a relic panel using Eden's icons
 - Zone activity ranking and a global kill-rate chart for the session
-- All of this streams from the Eden warmap WebSocket, nothing to do in-game
+- On Eden all of this streams from the Eden warmap WebSocket, nothing to do in-game
+- On Blackthorn (beta) the map shows the Blackthorn frontier and zooms to the zone you are in, with keep ownership, sieges, relics, the Darkness Falls owner and recent deaths streamed from the Blackthorn herald, nothing to do in-game. Fights, groups and campaign events are Eden only
 
 **Quality of life**
 - Player message toasts in the main window and overlay with configurable duration
