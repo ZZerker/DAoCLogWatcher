@@ -545,8 +545,8 @@ public class ZoneMapService
 
 			hits.Add((relic, px, py));
 
-			var ownerColor = RealmColor(RealmFromInt(relic.OwnerRealm));
-			var homeColor = RealmColor(RealmFromInt(relic.OriginRealm));
+			var ownerColor = RealmColor(Realms.NameOf(relic.OwnerRealm));
+			var homeColor = RealmColor(Realms.NameOf(relic.OriginRealm));
 
 			var halo = plot.Add.Marker(px, -py, MarkerShape.OpenDiamond, 24);
 			halo.Color = homeColor;
@@ -605,7 +605,7 @@ public class ZoneMapService
 		}
 
 		var r = best.Value.Relic;
-		var owner = RealmFromInt(r.OwnerRealm) ?? "Unknown";
+		var owner = Realms.NameOf(r.OwnerRealm) ?? "Unknown";
 		var where = r.IsHomePad?$"{r.PadName} (relic keep)":r.PadName;
 
 		return $"{r.DisplayName}\n{r.TypeName} relic\nNow at: {where}\nHeld by {owner}";
@@ -625,7 +625,7 @@ public class ZoneMapService
 
 			WarmapKeepState? live = null;
 			liveKeeps?.TryGetValue(NormalizeName(k.Name), out live);
-			var realm = live != null?RealmFromInt(live.Realm):k.DefaultRealm;
+			var realm = live != null?Realms.NameOf(live.Realm):k.DefaultRealm;
 			var isKeep = k.Type == "keep";
 
 			if(live?.InCombat == true)
@@ -690,7 +690,7 @@ public class ZoneMapService
 			else
 			{
 				var m = plot.Add.Marker(px, py, MarkerShape.FilledCircle, (float)(half * 2));
-				m.Color = RealmColor(RealmFromInt(c)).WithAlpha(0.8);
+				m.Color = RealmColor(Realms.NameOf(c)).WithAlpha(0.8);
 			}
 		}
 	}
@@ -885,17 +885,6 @@ public class ZoneMapService
 		}
 	}
 
-	private static string? RealmFromInt(int realm)
-	{
-		return realm switch
-		{
-				1 => "Albion",
-				2 => "Midgard",
-				3 => "Hibernia",
-				_ => null
-		};
-	}
-
 	private void DrawKeepIcon(Plot plot, double x, double y, string? realm)
 	{
 		var bmp = realm switch
@@ -1086,18 +1075,5 @@ public class ZoneMapService
 	private static double Lerp(double a, double b, double t)
 	{
 		return a + (b - a) * t;
-	}
-
-	private sealed class AlphaScaledTurbo: IColormap
-	{
-		private static readonly ScottPlot.Colormaps.Turbo Inner = new();
-
-		public string Name => "TurboAlpha";
-
-		public Color GetColor(double position)
-		{
-			position = Math.Clamp(position, 0, 1);
-			return Inner.GetColor(position).WithAlpha(Math.Pow(position, 0.4) * 0.85);
-		}
 	}
 }

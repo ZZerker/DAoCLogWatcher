@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DAoCLogWatcher.UI.Services;
 
 namespace DAoCLogWatcher.UI.Models;
 
@@ -31,9 +32,15 @@ public partial class RealmPointLogEntry: ObservableObject
 			return;
 		}
 
-		Process.Start(new ProcessStartInfo($"https://eden-daoc.net/herald?n=player&k={Uri.EscapeDataString(this.VictimName)}")
+		var url = HeraldLinks.PlayerProfileUrl(this.VictimName);
+		if(url == null)
+		{
+			return;
+		}
+
+		Process.Start(new ProcessStartInfo(url)
 		              {
-				              UseShellExecute = true
+			              UseShellExecute = true
 		              });
 	}
 }

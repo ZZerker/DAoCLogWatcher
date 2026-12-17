@@ -30,7 +30,7 @@
     <Button Classes="player-link"
             VerticalAlignment="Center"
             IsVisible="{Binding #self.PlayerName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-            ToolTip.Tip="{Binding #self.PlayerName, StringFormat='Look up {0} on Eden Herald'}"
+            ToolTip.Tip="{Binding #self.PlayerName, StringFormat='Look up {0} on the server herald'}"
             Click="OnClick">
         <TextBlock Text="{Binding #self.PlayerName}"
                    FontSize="{Binding #self.NameFontSize}"

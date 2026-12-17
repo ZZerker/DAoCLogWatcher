@@ -6,6 +6,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using DAoCLogWatcher.Core.Models;
 using DAoCLogWatcher.UI.Models;
 using DAoCLogWatcher.UI.Services;
 using DAoCLogWatcher.UI.ViewModels;
@@ -69,6 +70,8 @@ public partial class DashboardTabView: UserControl
 	private readonly DashboardArrangeBehavior arrange = new();
 	private ZoneMapService? zoneMapService;
 	private WarmapWebSocketService? warmapService;
+	private BlackthornMapService? blackthornMap;
+	private BlackthornHeraldService? heraldService;
 	private AppSettings? appSettings;
 	private DispatcherTimer? minimapRenderTimer;
 	private bool minimapDirty;
@@ -159,6 +162,14 @@ public partial class DashboardTabView: UserControl
 				                           this.warmapService.RelicsUpdated += (_, _) => this.minimapDirty = true;
 			                           }
 
+			                           this.blackthornMap ??= app.Services.GetRequiredService<BlackthornMapService>();
+			                           this.heraldService ??= app.Services.GetRequiredService<BlackthornHeraldService>();
+			                           this.heraldService.KeepsUpdated -= this.OnMinimapFeedUpdated;
+			                           this.heraldService.DeathsUpdated -= this.OnMinimapFeedUpdated;
+			                           this.heraldService.RelicsUpdated -= this.OnMinimapFeedUpdated;
+			                           this.heraldService.KeepsUpdated += this.OnMinimapFeedUpdated;
+			                           this.heraldService.DeathsUpdated += this.OnMinimapFeedUpdated;
+			                           this.heraldService.RelicsUpdated += this.OnMinimapFeedUpdated;
 			                           this.zoneMapService.InitializeMinimapPlot(this.MinimapZoomPlot.Plot);
 			                           ChartHelper.HideAxes(this.MinimapZoomPlot.Plot);
 			                           ChartHelper.ApplyTheme(this.vm.SettingsPopup.IsDarkTheme, this.MinimapZoomPlot);
@@ -195,6 +206,11 @@ public partial class DashboardTabView: UserControl
 		this.minimapDirty = true;
 	}
 
+	private void OnMinimapFeedUpdated(object? sender, EventArgs e)
+	{
+		this.minimapDirty = true;
+	}
+
 	private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
 		if(e.PropertyName == nameof(SettingsPopupViewModel.IsDarkTheme)&&this.vm != null)
@@ -219,6 +235,26 @@ public partial class DashboardTabView: UserControl
 		var viewModel = this.vm;
 		if(viewModel == null||mapService == null||!this.WidgetMinimap.IsVisible)
 		{
+			return;
+		}
+
+		// Blackthorn: full-collage compact view instead of Eden's per-zone zoom; the current zone
+		// (from log broadcasts) frames the view when its tile is known.
+		if(viewModel.EffectiveServer == GameServer.Blackthorn&&this.blackthornMap is { IsAvailable: true })
+		{
+			this.MinimapZoomPanel.Ratio = 1.0;
+			lock(this.MinimapZoomPlot.Plot.Sync)
+			{
+				this.blackthornMap.Render(this.MinimapZoomPlot.Plot, viewModel.LiveBlackthornFeed, true, true, viewModel.CurrentMapLocation, compact: true);
+				if(!string.IsNullOrEmpty(viewModel.CurrentMapLocation))
+				{
+					this.blackthornMap.TryFocusZone(this.MinimapZoomPlot.Plot, viewModel.CurrentMapLocation, 30);
+				}
+
+				ChartHelper.HideAxes(this.MinimapZoomPlot.Plot);
+			}
+
+			this.MinimapZoomPlot.Refresh();
 			return;
 		}
 

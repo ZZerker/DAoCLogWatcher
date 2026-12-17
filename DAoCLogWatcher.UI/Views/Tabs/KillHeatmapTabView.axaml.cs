@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using DAoCLogWatcher.Core.Models;
 using DAoCLogWatcher.UI.Models;
 using DAoCLogWatcher.UI.Services;
 using DAoCLogWatcher.UI.ViewModels;
@@ -21,6 +22,9 @@ public partial class KillHeatmapTabView: UserControl
 	private MainWindowViewModel? vm;
 	private ZoneMapService? zoneMapService;
 	private WarmapWebSocketService? warmapService;
+	private BlackthornMapService? blackthornMap;
+	private BlackthornHeraldService? heraldService;
+	private bool blackthornRendered;
 	private AppSettings? appSettings;
 	private ISettingsService? settingsService;
 	private readonly DispatcherTimer renderTimer;
@@ -83,6 +87,15 @@ public partial class KillHeatmapTabView: UserControl
 			                           this.zoneMapService ??= app.Services.GetRequiredService<ZoneMapService>();
 			                           this.appSettings ??= app.Services.GetRequiredService<AppSettings>();
 			                           this.settingsService ??= app.Services.GetRequiredService<ISettingsService>();
+			                           this.blackthornMap ??= app.Services.GetRequiredService<BlackthornMapService>();
+			                           if(this.heraldService == null)
+			                           {
+				                           this.heraldService = app.Services.GetRequiredService<BlackthornHeraldService>();
+				                           this.heraldService.KeepsUpdated += this.OnKeepsUpdated;
+				                           this.heraldService.DeathsUpdated += this.OnOverlayUpdated;
+				                           this.heraldService.RelicsUpdated += this.OnOverlayUpdated;
+			                           }
+
 			                           if(this.warmapService == null)
 			                           {
 				                           this.warmapService = app.Services.GetRequiredService<WarmapWebSocketService>();
@@ -158,6 +171,13 @@ public partial class KillHeatmapTabView: UserControl
 			return;
 		}
 
+		if(this.vm.EffectiveServer == GameServer.Blackthorn)
+		{
+			// The Blackthorn branch paints the full plot on every render; skip the Eden base.
+			this.isDirty = true;
+			return;
+		}
+
 		this.zoneMapService.InitializePlot(this.KillHeatmapPlot.Plot, this.vm.FrontierMap);
 		ChartHelper.HideAxes(this.KillHeatmapPlot.Plot);
 		this.KillHeatmapPlot.Refresh();
@@ -194,6 +214,23 @@ public partial class KillHeatmapTabView: UserControl
 			return;
 		}
 
+		// Blackthorn mode renders the classic collage from the shipped asset + herald feed instead
+		// of Eden's region-163 geometry. GameServer flips with the resolved server; the dirty flag
+		// is raised by both feeds' stop/start events, so the switch repaints itself.
+		if(this.vm.EffectiveServer == GameServer.Blackthorn&&this.blackthornMap is { IsAvailable: true })
+		{
+			this.RenderHeatmapBlackthorn();
+			return;
+		}
+
+		if(this.blackthornRendered)
+		{
+			// Back on Eden after a Blackthorn stretch: the plot holds Blackthorn state, so rebuild
+			// the Eden base (terrain, zone frames, keep icons) before the overlay.
+			this.blackthornRendered = false;
+			this.InitKillHeatmapChart();
+		}
+
 		var showFights = this.appSettings?.WarmapShowFights ?? true;
 		var showEvents = this.appSettings?.WarmapShowEvents ?? true;
 		var showHeatmap = this.appSettings?.WarmapShowHeatmap ?? true;
@@ -215,19 +252,69 @@ public partial class KillHeatmapTabView: UserControl
 		this.KillHeatmapPlot.Refresh();
 	}
 
+	private void RenderHeatmapBlackthorn()
+	{
+		// The feed is null when live data is off: the collage still renders with capture-time owner
+		// colours from the asset, just without siege markers, relic pads or death heat.
+		var feed = this.vm?.LiveBlackthornFeed;
+		var showHeat = this.appSettings?.WarmapShowHeatmap ?? true;
+		var showRelics = this.appSettings?.WarmapShowRelics ?? true;
+
+		this.UpdateRelicPanelBlackthorn(feed, showRelics);
+
+		lock(this.KillHeatmapPlot.Plot.Sync)
+		{
+			this.blackthornMap!.Render(this.KillHeatmapPlot.Plot, feed, showHeat, showRelics, this.vm?.CurrentMapLocation, compact: false);
+		}
+
+		this.blackthornRendered = true;
+		this.KillHeatmapPlot.Refresh();
+	}
+
+	/// <summary>Same 2x3 relic frame grid as Eden, fed by the seed-only Blackthorn placements:
+	/// frame colour = realm currently holding the relic (owner of its host keep), tooltip = location.</summary>
+	private void UpdateRelicPanelBlackthorn(BlackthornHeraldService? feed, bool showRelics)
+	{
+		this.RelicPanel.IsVisible = showRelics&&feed != null;
+		if(!showRelics||feed == null)
+		{
+			return;
+		}
+
+		var placements = feed.GetRelicsSnapshot();
+		var states = feed.GetKeepsSnapshot();
+
+		foreach(var (frame, tint, _, originRealm, type) in this.RelicTiles())
+		{
+			var placement = placements.FirstOrDefault(p => p.OriginRealm == originRealm&&p.Type == type);
+			var host = placement == null?null:states.FirstOrDefault(s => s.KeepId == placement.KeepId);
+			var holder = host?.OwnerRealm ?? 0;
+
+			frame.BorderBrush = RealmBrush(holder, false);
+			tint.Background = RealmBrush(holder, true);
+
+			var typeName = type == 0?"Strength":"Power";
+			var tip = placement == null
+					? $"{BlackthornKeepState.RealmName(originRealm)} {typeName} relic\nNot on a keep at last seed\n(re-seeds on reconnect)"
+					: $"{BlackthornKeepState.RealmName(originRealm)} {typeName} relic\nResting at: {host?.Name ?? $"keep {placement.KeepId}"}\nHeld by {BlackthornKeepState.RealmName(holder)}\n(position from seed page; socket does not push relics)";
+			ToolTip.SetTip(frame, tip);
+		}
+	}
+
 	// Eden's own relic ids, in the 2x3 layout the warmap uses: Strength on top, Power below,
 	// Albion / Hibernia / Midgard across. The tiles are the x:Name fields rather than a
 	// FindControl lookup, so a renamed control breaks the build instead of silently doing nothing.
-	private (Border Frame, Border Tint, int RelicId)[] RelicTiles()
+	// OriginRealm and Type (0 = Strength, 1 = Power) identify the same relic in the Blackthorn seed.
+	private (Border Frame, Border Tint, int RelicId, int OriginRealm, int Type)[] RelicTiles()
 	{
 		return
 		[
-				(this.RelicAlbStr, this.RelicAlbStrTint, 2),
-				(this.RelicHibStr, this.RelicHibStrTint, 6),
-				(this.RelicMidStr, this.RelicMidStrTint, 4),
-				(this.RelicAlbMagic, this.RelicAlbMagicTint, 1),
-				(this.RelicHibMagic, this.RelicHibMagicTint, 5),
-				(this.RelicMidMagic, this.RelicMidMagicTint, 3)
+				(this.RelicAlbStr, this.RelicAlbStrTint, 2, 1, 0),
+				(this.RelicHibStr, this.RelicHibStrTint, 6, 3, 0),
+				(this.RelicMidStr, this.RelicMidStrTint, 4, 2, 0),
+				(this.RelicAlbMagic, this.RelicAlbMagicTint, 1, 1, 1),
+				(this.RelicHibMagic, this.RelicHibMagicTint, 5, 3, 1),
+				(this.RelicMidMagic, this.RelicMidMagicTint, 3, 2, 1)
 		];
 	}
 
@@ -240,7 +327,7 @@ public partial class KillHeatmapTabView: UserControl
 			return;
 		}
 
-		foreach(var (frame, tint, relicId) in this.RelicTiles())
+		foreach(var (frame, tint, relicId, _, _) in this.RelicTiles())
 		{
 			var placement = relics?.FirstOrDefault(r => r.RelicId == relicId);
 			var owner = placement?.OwnerRealm ?? 0;
@@ -292,18 +379,7 @@ public partial class KillHeatmapTabView: UserControl
 
 		var where = placement.IsHomePad?$"{placement.PadName} (relic keep)":placement.PadName;
 
-		return $"{placement.DisplayName}\n{placement.TypeName} relic\nNow at: {where}\nHeld by {RealmName(placement.OwnerRealm)}";
-	}
-
-	private static string RealmName(int realm)
-	{
-		return realm switch
-		       {
-				       1 => "Albion",
-				       2 => "Midgard",
-				       3 => "Hibernia",
-				       _ => "Unknown"
-		       };
+		return $"{placement.DisplayName}\n{placement.TypeName} relic\nNow at: {where}\nHeld by {Realms.NameOf(placement.OwnerRealm) ?? "Unknown"}";
 	}
 
 	/// <summary>Zooms the warmap to the given frontier zone. No-op if the zone has no pixel bounds.</summary>
@@ -365,6 +441,20 @@ public partial class KillHeatmapTabView: UserControl
 		var pos = e.GetPosition(this.KillHeatmapPlot);
 		var pixel = new Pixel((float)pos.X, (float)pos.Y);
 		var coords = this.KillHeatmapPlot.Plot.GetCoordinates(pixel);
+
+		// Blackthorn collage: keeps and relic pads are the hit targets; no Eden events/burn layers.
+		if(this.blackthornRendered&&this.blackthornMap != null)
+		{
+			var btTip = this.blackthornMap.GetTooltip(this.KillHeatmapPlot.Plot, coords.X, -coords.Y);
+			if(btTip != null)
+			{
+				this.ShowTooltip(e, btTip);
+				return;
+			}
+
+			this.BurnTooltip.IsVisible = false;
+			return;
+		}
 
 		// Events take priority over the burning-keep tooltip: they are the smaller target, so if the
 		// cursor is on one the user is almost certainly pointing at it.

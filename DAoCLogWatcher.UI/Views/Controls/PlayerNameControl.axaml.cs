@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using DAoCLogWatcher.UI.Services;
 
 namespace DAoCLogWatcher.UI.Views.Controls;
 
@@ -46,9 +47,15 @@ public partial class PlayerNameControl: UserControl
 			return;
 		}
 
-		Process.Start(new ProcessStartInfo($"https://eden-daoc.net/herald?n=player&k={Uri.EscapeDataString(name)}")
+		var url = HeraldLinks.PlayerProfileUrl(name);
+		if(url == null)
+		{
+			return;
+		}
+
+		Process.Start(new ProcessStartInfo(url)
 		              {
-				              UseShellExecute = true
+			              UseShellExecute = true
 		              });
 	}
 }

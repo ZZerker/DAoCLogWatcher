@@ -189,11 +189,56 @@ public sealed class WarmapWebSocketService: IDisposable
 	/// <summary>Raised when a relic or relic-pad snapshot arrives.</summary>
 	public event EventHandler? RelicsUpdated;
 
+	public bool IsRunning { get; private set; }
+
 	public void Start()
 	{
+		if(this.IsRunning)
+		{
+			return;
+		}
+
+		this.IsRunning = true;
 		this.cts = new CancellationTokenSource();
 		this.expiryTimer = new Timer(_ => this.ExpireStaleActivity(), null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
 		_ = this.RunAsync(this.cts.Token);
+	}
+
+	/// <summary>
+	/// Stops the Eden feed loop and drops all cached state so widgets fall back to their empty
+	/// look. Called when the active server resolves to Blackthorn, whose warmap data Eden's socket
+	/// does not carry. Idempotent.
+	/// </summary>
+	public void Stop()
+	{
+		if(!this.IsRunning)
+		{
+			return;
+		}
+
+		this.IsRunning = false;
+		this.cts?.Cancel();
+		this.cts?.Dispose();
+		this.cts = null;
+		this.expiryTimer?.Dispose();
+		this.expiryTimer = null;
+
+		lock(this.stateLock)
+		{
+			this.states.Clear();
+			this.combatStartTimes.Clear();
+			this.fights.Clear();
+			this.groups.Clear();
+			this.relics.Clear();
+			this.relicPads = [];
+			this.events = [];
+			this.rotation = null;
+		}
+
+		this.KeepsUpdated?.Invoke(this, EventArgs.Empty);
+		this.FightsUpdated?.Invoke(this, EventArgs.Empty);
+		this.EventsUpdated?.Invoke(this, EventArgs.Empty);
+		this.RelicsUpdated?.Invoke(this, EventArgs.Empty);
 	}
 
 	public IReadOnlyDictionary<string, WarmapKeepState> GetSnapshot()
@@ -852,5 +897,6 @@ public sealed class WarmapWebSocketService: IDisposable
 		this.cts?.Cancel();
 		this.cts?.Dispose();
 		this.expiryTimer?.Dispose();
+		this.IsRunning = false;
 	}
 }

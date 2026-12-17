@@ -27,6 +27,7 @@ public sealed class MainWindowViewModelTests: IDisposable
 	private readonly ILogWatcherFactory mockLogWatcherFactory = Substitute.For<ILogWatcherFactory>();
 	private readonly IFrontierMapService mockFrontierMapService = Substitute.For<IFrontierMapService>();
 	private readonly ISessionHistoryService mockSessionHistoryService = Substitute.For<ISessionHistoryService>();
+	private readonly WarmapWebSocketService warmapService = new();
 
 	public MainWindowViewModelTests()
 	{
@@ -59,14 +60,35 @@ public sealed class MainWindowViewModelTests: IDisposable
 		                               this.mockFrontierMapService,
 		                               this.mockSessionHistoryService,
 		                               recorder,
-		                               new WarmapWebSocketService());
+		                               this.warmapService,
+		                               new BlackthornHeraldService());
 	}
 
 	public void Dispose()
 	{
+		this.warmapService.Stop();
 	}
 
 	// ── Construction ─────────────────────────────────────────────────────────
+
+	[Fact]
+	public void Constructor_WithDefaultSettings_DoesNotStartWarmap()
+	{
+		this.Build();
+
+		this.warmapService.IsRunning.Should().BeFalse();
+	}
+
+	[Fact]
+	public void Constructor_WithPinnedBlackthorn_DoesNotStartWarmap()
+	{
+		this.Build(new AppSettings
+		           {
+				           SelectedServer = AppSettings.BlackthornServerSetting
+		           });
+
+		this.warmapService.IsRunning.Should().BeFalse();
+	}
 
 	[Fact]
 	public void Constructor_LoadsHighlightSettingsFromAppSettings()

@@ -1,0 +1,564 @@
+{
+  "generatedAt": "2026-12-13T21:14:28Z",
+  "sources": [
+    {
+      "name": "herald-keeps-html",
+      "url": "https://herald.blackthorn-daoc.com/keeps",
+      "note": "static geometry parse"
+    },
+    {
+      "name": "herald-websocket-js",
+      "url": "https://herald.blackthorn-daoc.com/assets/js/websocket.js",
+      "note": "live protocol and DAoC->SVG transforms"
+    }
+  ],
+  "map": {
+    "width": 2000,
+    "height": 2000,
+    "tileSize": 400,
+    "tiles": [
+      {
+        "zoneId": 11,
+        "x": 400.0,
+        "y": 800.0,
+        "group": "alb",
+        "name": "Forest Sauvage",
+        "art": "z011.png"
+      },
+      {
+        "zoneId": 12,
+        "x": 0.0,
+        "y": 100.0,
+        "group": "alb",
+        "name": "Snowdonia",
+        "art": "z012.png"
+      },
+      {
+        "zoneId": 14,
+        "x": 400.0,
+        "y": 400.0,
+        "group": "alb",
+        "name": "Pennine Mountains",
+        "art": "z014.png"
+      },
+      {
+        "zoneId": 15,
+        "x": 600.0,
+        "y": 0.0,
+        "group": "alb",
+        "name": "Hadrian's Wall",
+        "art": "z015.png"
+      },
+      {
+        "zoneId": 115,
+        "x": 800.0,
+        "y": 400.0,
+        "group": "mid",
+        "name": "Odin's Gate",
+        "art": "z115.png"
+      },
+      {
+        "zoneId": 111,
+        "x": 1600.0,
+        "y": 600.0,
+        "group": "mid",
+        "name": "Uppland",
+        "art": "z111.png"
+      },
+      {
+        "zoneId": 112,
+        "x": 1200.0,
+        "y": 1000.0,
+        "group": "mid",
+        "name": "Yggdra Forest",
+        "art": "z112.png"
+      },
+      {
+        "zoneId": 113,
+        "x": 1200.0,
+        "y": 600.0,
+        "group": "mid",
+        "name": "Jamtland Mountains",
+        "art": "z113.png"
+      },
+      {
+        "zoneId": 214,
+        "x": 800.0,
+        "y": 800.0,
+        "group": "hib",
+        "name": "Emain Macha",
+        "art": "z214.png"
+      },
+      {
+        "zoneId": 210,
+        "x": 600.0,
+        "y": 1600.0,
+        "group": "hib",
+        "name": "Mount Collory",
+        "art": "z210.png"
+      },
+      {
+        "zoneId": 211,
+        "x": 200.0,
+        "y": 1200.0,
+        "group": "hib",
+        "name": "Cruachan Gorge",
+        "art": "z211.png"
+      },
+      {
+        "zoneId": 212,
+        "x": 600.0,
+        "y": 1200.0,
+        "group": "hib",
+        "name": "Breifine",
+        "art": "z212.png"
+      },
+      {
+        "zoneId": 252,
+        "x": 1400.0,
+        "y": 0.0,
+        "group": "thid",
+        "name": "Thidranki",
+        "art": "z299.png"
+      }
+    ],
+    "portals": [
+      {
+        "realm": "Midgard",
+        "label": "Midgard portal keep",
+        "x": 930.0,
+        "y": 15.0
+      },
+      {
+        "realm": "Midgard",
+        "label": "Midgard portal keep",
+        "x": 1125.0,
+        "y": 820.0
+      },
+      {
+        "realm": "Albion",
+        "label": "Albion portal keep",
+        "x": 820.0,
+        "y": 725.0
+      },
+      {
+        "realm": "Albion",
+        "label": "Albion portal keep",
+        "x": 1135.0,
+        "y": 1115.0
+      },
+      {
+        "realm": "Hibernia",
+        "label": "Hibernia portal keep",
+        "x": 625.0,
+        "y": 15.0
+      },
+      {
+        "realm": "Hibernia",
+        "label": "Hibernia portal keep",
+        "x": 820.0,
+        "y": 420.0
+      },
+      {
+        "realm": "Albion",
+        "label": "Albion portal keep",
+        "x": 1560.0,
+        "y": 245.0
+      },
+      {
+        "realm": "Midgard",
+        "label": "Midgard portal keep",
+        "x": 1660.0,
+        "y": 75.0
+      },
+      {
+        "realm": "Hibernia",
+        "label": "Hibernia portal keep",
+        "x": 1440.0,
+        "y": 35.0
+      }
+    ],
+    "keeps": [
+      {
+        "id": 50,
+        "name": "Caer Benowyc",
+        "homeRealm": "Albion",
+        "x": 940.50909090909,
+        "y": 367.08484848485,
+        "icon": "keep2.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 53,
+        "name": "Caer Boldiam",
+        "homeRealm": "Albion",
+        "x": 758.33333333333,
+        "y": 747.28484848485,
+        "icon": "keep1.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 52,
+        "name": "Caer Erasleigh",
+        "homeRealm": "Albion",
+        "x": 743.27878787879,
+        "y": 516.93939393939,
+        "icon": "keep1.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 129,
+        "name": "Thidranki Faste",
+        "homeRealm": "Unknown",
+        "x": 1549.2060606061,
+        "y": 169.01212121212,
+        "icon": "keep3.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 76,
+        "name": "Nottmoor Faste",
+        "homeRealm": "Midgard",
+        "x": 1339.0484848485,
+        "y": 736.30909090909,
+        "icon": "keep2.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 79,
+        "name": "Glenlock Faste",
+        "homeRealm": "Midgard",
+        "x": 1522.2484848485,
+        "y": 917.41212121212,
+        "icon": "keep2.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 75,
+        "name": "Bledmeer Faste",
+        "homeRealm": "Midgard",
+        "x": 1167.3757575758,
+        "y": 462.81212121212,
+        "icon": "keep2.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 51,
+        "name": "Caer Berkstead",
+        "homeRealm": "Albion",
+        "x": 523.42424242424,
+        "y": 637.02424242424,
+        "icon": "keep1.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 100,
+        "name": "Dun Crauchon",
+        "homeRealm": "Hibernia",
+        "x": 844.53333333333,
+        "y": 991.93333333333,
+        "icon": "keep3.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 54,
+        "name": "Caer Sursbrooke",
+        "homeRealm": "Albion",
+        "x": 511.73333333333,
+        "y": 490.32121212121,
+        "icon": "keep1.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 102,
+        "name": "Dun Bolg",
+        "homeRealm": "Hibernia",
+        "x": 702.98787878788,
+        "y": 1288.1939393939,
+        "icon": "keep3.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 56,
+        "name": "Caer Renaris",
+        "homeRealm": "Albion",
+        "x": 497.52727272727,
+        "y": 875.91515151515,
+        "icon": "keep1.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 55,
+        "name": "Caer Hurbury",
+        "homeRealm": "Albion",
+        "x": 299.40606060606,
+        "y": 317.27878787879,
+        "icon": "keep1.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 101,
+        "name": "Dun Crimthain",
+        "homeRealm": "Hibernia",
+        "x": 910.44242424242,
+        "y": 1289.6242424242,
+        "icon": "keep3.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 77,
+        "name": "Hlidskialf Faste",
+        "homeRealm": "Midgard",
+        "x": 1354.296969697,
+        "y": 903.86060606061,
+        "icon": "keep2.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 78,
+        "name": "Blendrake Faste",
+        "homeRealm": "Midgard",
+        "x": 1494.4424242424,
+        "y": 739.47272727273,
+        "icon": "keep2.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 81,
+        "name": "Arvakr Faste",
+        "homeRealm": "Midgard",
+        "x": 1463.7878787879,
+        "y": 1059.8666666667,
+        "icon": "keep2.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 104,
+        "name": "Dun da Behnn",
+        "homeRealm": "Hibernia",
+        "x": 881.46666666667,
+        "y": 1506.096969697,
+        "icon": "keep3.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 103,
+        "name": "Dun nGed",
+        "homeRealm": "Hibernia",
+        "x": 667.33333333333,
+        "y": 1482.8121212121,
+        "icon": "keep3.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 80,
+        "name": "Fensalir Faste",
+        "homeRealm": "Midgard",
+        "x": 1715.8424242424,
+        "y": 913.33939393939,
+        "icon": "keep2.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 105,
+        "name": "Dun Scathaig",
+        "homeRealm": "Hibernia",
+        "x": 778.23636363636,
+        "y": 1741.5515151515,
+        "icon": "keep3.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 106,
+        "name": "Dun Ailinne",
+        "homeRealm": "Hibernia",
+        "x": 499.26666666667,
+        "y": 1458.4060606061,
+        "icon": "keep3.png",
+        "isRelicPad": false,
+        "relic": null
+      },
+      {
+        "id": 124,
+        "name": "Dun Lamfhota",
+        "homeRealm": "Hibernia",
+        "x": 373.93333333333,
+        "y": 1318.3818181818,
+        "icon": "keepRelic3.png",
+        "isRelicPad": true,
+        "relic": {
+          "realm": "Hibernia",
+          "type": "Strength"
+        }
+      },
+      {
+        "id": 125,
+        "name": "Mjollner Faste",
+        "homeRealm": "Midgard",
+        "x": 1913.9333333333,
+        "y": 729.10303030303,
+        "icon": "keepRelic2.png",
+        "isRelicPad": true,
+        "relic": {
+          "realm": "Midgard",
+          "type": "Strength"
+        }
+      },
+      {
+        "id": 126,
+        "name": "Dun Dagda",
+        "homeRealm": "Hibernia",
+        "x": 690.58787878788,
+        "y": 1880.6363636364,
+        "icon": "keepRelic3.png",
+        "isRelicPad": true,
+        "relic": {
+          "realm": "Hibernia",
+          "type": "Power"
+        }
+      },
+      {
+        "id": 127,
+        "name": "Castle Excalibur",
+        "homeRealm": "Albion",
+        "x": 628.14545454545,
+        "y": 881.56363636364,
+        "icon": "keepRelic1.png",
+        "isRelicPad": true,
+        "relic": {
+          "realm": "Albion",
+          "type": "Strength"
+        }
+      },
+      {
+        "id": 128,
+        "name": "Castle Myrddin",
+        "homeRealm": "Albion",
+        "x": 44.921212121212,
+        "y": 139.19393939394,
+        "icon": "keepRelic1.png",
+        "isRelicPad": true,
+        "relic": {
+          "realm": "Albion",
+          "type": "Power"
+        }
+      },
+      {
+        "id": 134,
+        "name": "Grallarhorn Faste",
+        "homeRealm": "Midgard",
+        "x": 1342.8424242424,
+        "y": 1238.6909090909,
+        "icon": "keepRelic2.png",
+        "isRelicPad": true,
+        "relic": {
+          "realm": "Midgard",
+          "type": "Power"
+        }
+      }
+    ]
+  },
+  "realmIds": {
+    "1": "Albion",
+    "2": "Midgard",
+    "3": "Hibernia"
+  },
+  "coordinateSystem": {
+    "note": "DAoC game coordinates -> site SVG pixel space on the /keeps collage map (mapAll), per frontier group (from the site's mapDaocToSvg, verified 2026-12-14)",
+    "albion": {
+      "y": "(gameY - 290500) / 165",
+      "x": "(gameX - 502000) / 167",
+      "zones": [
+        1,
+        2,
+        51,
+        151,
+        152,
+        153,
+        163,
+        239
+      ]
+    },
+    "hibernia": {
+      "y": "(gameY - 160000) / 163",
+      "x": "(gameX - 292000) / 163",
+      "zones": [
+        200,
+        201,
+        165,
+        241,
+        253,
+        254,
+        255
+      ]
+    },
+    "midgard": {
+      "y": "(gameY - 509000) / 167",
+      "x": "(gameX - 460000) / 165",
+      "zones": [
+        100,
+        101,
+        105,
+        164,
+        240,
+        250,
+        251,
+        252
+      ]
+    },
+    "thidranki": {
+      "y": "(gameY - 594928) / 165",
+      "x": "(gameX - 528228) / 165 + 1400",
+      "zones": [
+        238
+      ]
+    }
+  },
+  "liveFeed": {
+    "url": "wss://herald.blackthorn-daoc.com/ws/",
+    "heartbeat": "send {\"type\":\"ping\"} every 30s; server answers {\"type\":\"pong\"}",
+    "messages": [
+      {
+        "type": "update",
+        "table": "keep",
+        "data": "KeepID, Realm(1/2/3), Name, ClaimedGuildName, emblemInfo{imagePath, secondaryInfo{PrimaryColor, SecondaryColor, Pattern}}, CapturedTimestamp(unix), CapturedTimeAgo, DarknessFallsOwner(optional, realm name string)"
+      },
+      {
+        "type": "keep_siege_update",
+        "data": "keep_id, status(under_siege|safe)"
+      },
+      {
+        "type": "player_death",
+        "data": "victim_name, killer_name, x_coord, y_coord, zone_id, victim_realm_points"
+      }
+    ],
+    "limits": [
+      "keep updates carry NO relic information; relic-on-pad state only exists in the static /keeps HTML titles, so seed it once per app session from that page",
+      "no full-state snapshot message: seed keep ownership/guild/capture-time from the static /keeps HTML, then apply live updates",
+      "siege state is push-only (under_siege then safe); a keep already under siege before connecting is not announced",
+      "the site draws death dots for 2 min then fades over 5 s; replicate that expiry",
+      "server answers {\"type\":\"pong\"} to {\"type\":\"ping\"}; client sends one every 30 s; site reconnects with exponential backoff 1s to 30s max"
+    ]
+  }
+}

@@ -11,8 +11,13 @@
             Padding="20" Margin="0,0,10,0">
         <StackPanel Spacing="18">
             <Grid>
-                <TextBlock Text="Summary" FontSize="22" FontWeight="Bold"
-                           Foreground="{DynamicResource AppTextPrimary}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="Summary" FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource AppTextPrimary}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ServerStatusText}" FontSize="10"
+                               Foreground="{DynamicResource AppTextMuted}" VerticalAlignment="Center"
+                               ToolTip.Tip="Active DAoC server and how it was chosen (Settings - General - DAoC server)" />
+                </StackPanel>
                 <Button Content="{Binding SettingsPopup.SidebarToggleIcon}" Command="{Binding SettingsPopup.ToggleSidebarCommand}"
                         Classes="btn-ghost"
                         HorizontalAlignment="Right" FontSize="14" />
@@ -131,7 +136,7 @@
                                  Foreground="{DynamicResource AppPositive}" />
                 </StackPanel>
 
-                <StackPanel Spacing="3">
+                <StackPanel Spacing="3" IsVisible="{Binding IsEdenSession}">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="Campaign Quests" Foreground="{DynamicResource AppTextSecondary}" FontSize="13"
                                    VerticalAlignment="Center" />
@@ -149,7 +154,7 @@
 
                 <StackPanel Spacing="3">
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Ticks" Foreground="{DynamicResource AppTextSecondary}" FontSize="13"
+                        <TextBlock Text="{Binding TickRowLabel}" Foreground="{DynamicResource AppTextSecondary}" FontSize="13"
                                    VerticalAlignment="Center" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                             <TextBlock Text="{Binding Summary.TicksRP}" Foreground="{DynamicResource AppPositive}"
@@ -179,7 +184,7 @@
                                  Foreground="{DynamicResource AppPositive}" />
                 </StackPanel>
 
-                <StackPanel Spacing="3">
+                <StackPanel Spacing="3" IsVisible="{Binding IsEdenSession}">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="Assault Order" Foreground="{DynamicResource AppTextSecondary}" FontSize="13"
                                    VerticalAlignment="Center" />
@@ -195,7 +200,7 @@
                                  Foreground="{DynamicResource AppPositive}" />
                 </StackPanel>
 
-                <StackPanel Spacing="3">
+                <StackPanel Spacing="3" IsVisible="{Binding IsEdenSession}">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="Support Ticks" Foreground="{DynamicResource AppTextSecondary}" FontSize="13"
                                    VerticalAlignment="Center" />
@@ -227,7 +232,7 @@
                                  Foreground="{DynamicResource AppPositive}" />
                 </StackPanel>
 
-                <StackPanel Spacing="3">
+                <StackPanel Spacing="3" IsVisible="{Binding IsEdenSession}">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="Timed Missions" Foreground="{DynamicResource AppTextSecondary}" FontSize="13"
                                    VerticalAlignment="Center" />

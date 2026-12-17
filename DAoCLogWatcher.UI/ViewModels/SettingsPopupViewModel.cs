@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Platform.Storage;
@@ -21,6 +23,37 @@ public sealed partial class SettingsPopupViewModel: ObservableObject
 		this.isKWinRuleInstalled = settings.KWinRuleConsent == KWinRuleConsent.Granted&&!KWinOverlayRuleInstaller.IsNeeded();
 		this.usePrereleases = settings.UsePrereleases;
 		this.updateCheckIntervalMinutes = settings.UpdateCheckIntervalMinutes;
+		this.selectedServer = settings.SelectedServer;
+		this.blackthornLiveData = settings.BlackthornLiveData;
+	}
+
+	/// <summary>Choices for the server dropdown. "Auto" detects from log format evidence.</summary>
+	public static IReadOnlyList<string> ServerOptions { get; } = ["Auto", "Eden", "Blackthorn"];
+
+	/// <summary>Raised when the user pins or un-pins a server. Argument is the raw setting value.</summary>
+	public event EventHandler<string>? SelectedServerChanged;
+
+	[ObservableProperty] private string selectedServer;
+
+	// Master switch for the Blackthorn herald live feed (socket + one seed request). Off = no
+	// background network traffic to herald.blackthorn-daoc.com at all.
+	[ObservableProperty] private bool blackthornLiveData;
+
+	partial void OnBlackthornLiveDataChanged(bool value)
+	{
+		this.settings.BlackthornLiveData = value;
+		this.settingsService.Save(this.settings);
+		this.BlackthornLiveDataChanged?.Invoke(this, value);
+	}
+
+	/// <summary>Raised when the live-data toggle flips, so the VM starts/stops the feed immediately.</summary>
+	public event EventHandler<bool>? BlackthornLiveDataChanged;
+
+	partial void OnSelectedServerChanged(string value)
+	{
+		this.settings.SelectedServer = value;
+		this.settingsService.Save(this.settings);
+		this.SelectedServerChanged?.Invoke(this, value);
 	}
 
 	/// <summary>Raised when the user changes how often the app polls for updates. Argument is the new interval in minutes.</summary>

@@ -4,11 +4,22 @@ namespace DAoCLogWatcher.UI.Models;
 
 public class AppSettings
 {
+	/// <summary>SelectedServer value that pins Blackthorn parsing and keeps Eden integrations off.</summary>
+	public const string BlackthornServerSetting = "Blackthorn";
+
 	public bool HighlightMultiKills { get; set; } = true;
 
 	public bool HighlightMultiHits { get; set; } = true;
 
 	public string? CustomChatLogPath { get; set; }
+
+	// Which DAoC server's line formats to assume: "Auto" (detect from log evidence, Eden until
+	// proven otherwise), "Eden", or "Blackthorn". New field with a default keeps old settings.json loadable.
+	public string SelectedServer { get; set; } = "Auto";
+
+	// Master switch for the Blackthorn herald live feed (one HTML seed request + one WebSocket to
+	// herald.blackthorn-daoc.com). Default OFF: no background network traffic unless the user enables it.
+	public bool BlackthornLiveData { get; set; }
 
 	public bool ShowSendNotifications { get; set; } = true;
 

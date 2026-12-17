@@ -28,6 +28,25 @@
             <TabItem Header="General">
                 <ScrollViewer Padding="16,0,6,0" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
+                        <controls:SettingsSection Header="Server">
+                            <controls:SettingsSection.SectionContent>
+                                <StackPanel>
+                                    <controls:SettingsRow Label="DAoC server" Description="Auto detects the server from log formats; pin one to force its parsing">
+                                        <controls:SettingsRow.Action>
+                                            <ComboBox ItemsSource="{Binding SettingsPopup.ServerOptions}"
+                                                      SelectedItem="{Binding SettingsPopup.SelectedServer}"
+                                                      Width="150" />
+                                        </controls:SettingsRow.Action>
+                                    </controls:SettingsRow>
+                                    <controls:SettingsRow Label="Blackthorn live data" Description="Connect to herald.blackthorn-daoc.com for live keep, siege and death updates on Blackthorn. Off means no background traffic">
+                                        <controls:SettingsRow.Action>
+                                            <ToggleSwitch IsChecked="{Binding SettingsPopup.BlackthornLiveData}" OffContent="" OnContent="" />
+                                        </controls:SettingsRow.Action>
+                                    </controls:SettingsRow>
+                                </StackPanel>
+                            </controls:SettingsSection.SectionContent>
+                        </controls:SettingsSection>
+
                         <controls:SettingsSection Header="Appearance">
                             <controls:SettingsSection.SectionContent>
                                 <StackPanel>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using DAoCLogWatcher.Core;
 using DAoCLogWatcher.Core.Models;
+using DAoCLogWatcher.Core.Parsing;
 using DAoCLogWatcher.UI.Models;
 
 namespace DAoCLogWatcher.UI.Services;
@@ -85,7 +86,17 @@ public sealed class RealmPointProcessor: IRealmPointProcessor
 		this.summary.AddEntry(entryDateTime, entry.Points);
 
 		var (sourceLabel, accumulate) = GetSourceMeta(entry.Source);
-		accumulate(this.summary, entry.Points);
+
+		// A "Rested Bonus" row rides the gain it amplifies: it adds to the source's RP but must
+		// not create a second player kill, tick, or capture count.
+		if(entry.SubSource == RealmPointParser.RESTED_BONUS_SUB_SOURCE)
+		{
+			AddRestedRealmPoints(this.summary, entry.Source, entry.Points);
+		}
+		else
+		{
+			accumulate(this.summary, entry.Points);
+		}
 
 		this.chartData.Add(entryDateTime, this.summary.TotalRealmPoints, entry.Points);
 
@@ -101,7 +112,7 @@ public sealed class RealmPointProcessor: IRealmPointProcessor
 				               IsDeathblow = entry.IsDeathblow
 		               };
 
-		if(entry.Source == RealmPointSource.PlayerKill)
+		if(entry.Source == RealmPointSource.PlayerKill&&entry.SubSource != RealmPointParser.RESTED_BONUS_SUB_SOURCE)
 		{
 			this.multiKillDetector.OnPlayerKillRp(entry.Timestamp, entry.Points, () => logEntry.IsMultiKill = true);
 		}
@@ -127,6 +138,44 @@ public sealed class RealmPointProcessor: IRealmPointProcessor
 		this.DetectedCharacterName = null;
 	}
 
+	// Rested bonus ride-alongs contribute RP to their source bucket without incrementing the
+	// occurrence count (no extra kill/tick/capture numbers, no multi-kill detection).
+	private static void AddRestedRealmPoints(RealmPointSummary summary, RealmPointSource source, int points)
+	{
+		switch(source)
+		{
+			case RealmPointSource.PlayerKill:
+				summary.PlayerKillsRP += points;
+				break;
+			case RealmPointSource.CampaignQuest:
+				summary.CampaignQuestsRP += points;
+				break;
+			case RealmPointSource.Tick:
+				summary.TicksRP += points;
+				break;
+			case RealmPointSource.Siege:
+				summary.SiegeRP += points;
+				break;
+			case RealmPointSource.AssaultOrder:
+				summary.AssaultOrderRP += points;
+				break;
+			case RealmPointSource.SupportActivity:
+				summary.SupportActivityRP += points;
+				break;
+			case RealmPointSource.RelicCapture:
+				summary.RelicCaptureRP += points;
+				break;
+			case RealmPointSource.TimedMission:
+				summary.TimedMissionsRP += points;
+				break;
+			case RealmPointSource.Misc:
+				summary.MiscRP += points;
+				break;
+			default:
+				throw new UnreachableException();
+		}
+	}
+
 	private static (string Label, Action<RealmPointSummary, int> Accumulate) GetSourceMeta(RealmPointSource source)
 	{
 		return source switch
@@ -141,7 +190,10 @@ public sealed class RealmPointProcessor: IRealmPointProcessor
 					                                                               s.CampaignQuests++;
 					                                                               s.CampaignQuestsRP += p;
 				                                                               }),
-				RealmPointSource.Tick => ("Battle Tick", (s, p) =>
+				// Display label follows the resolved server (HeraldLinks mirrors MainWindowViewModel.
+				// EffectiveServer). Eden's lines are literally "Battle Tick"s; Blackthorn's in-game
+				// system name is "Frontiers Contribution".
+				RealmPointSource.Tick => (HeraldLinks.ActiveServer == GameServer.Blackthorn?"Frontiers Contribution":"Battle Tick", (s, p) =>
 				                                         {
 					                                         s.Ticks++;
 					                                         s.TicksRP += p;

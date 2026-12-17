@@ -276,11 +276,11 @@
                                                  Value="{Binding Summary.PlayerKillsRP}"
                                                  Percentage="{Binding Summary.PlayerKillsPercentage}"
                                                  BarColor="{DynamicResource AppPositive}" />
-                            <controls:StatBarRow Label="Campaign Quests"
+                            <controls:StatBarRow Label="Campaign Quests" IsVisible="{Binding IsEdenSession}"
                                                  Value="{Binding Summary.CampaignQuestsRP}"
                                                  Percentage="{Binding Summary.CampaignQuestsPercentage}"
                                                  BarColor="{DynamicResource AppAccentCyan}" />
-                            <controls:StatBarRow Label="Ticks"
+                            <controls:StatBarRow Label="{Binding TickRowLabel}"
                                                  Value="{Binding Summary.TicksRP}"
                                                  Percentage="{Binding Summary.TicksPercentage}"
                                                  BarColor="{DynamicResource AppAccentPurple}" />
@@ -288,11 +288,11 @@
                                                  Value="{Binding Summary.SiegeRP}"
                                                  Percentage="{Binding Summary.SiegePercentage}"
                                                  BarColor="{DynamicResource AppWarning}" />
-                            <controls:StatBarRow Label="Assault Order"
+                            <controls:StatBarRow Label="Assault Order" IsVisible="{Binding IsEdenSession}"
                                                  Value="{Binding Summary.AssaultOrderRP}"
                                                  Percentage="{Binding Summary.AssaultOrderPercentage}"
                                                  BarColor="{DynamicResource AppWarning}" />
-                            <controls:StatBarRow Label="Support"
+                            <controls:StatBarRow Label="Support" IsVisible="{Binding IsEdenSession}"
                                                  Value="{Binding Summary.SupportActivityRP}"
                                                  Percentage="{Binding Summary.SupportActivityPercentage}"
                                                  BarColor="{DynamicResource AppAccentCyan}" />
@@ -300,7 +300,7 @@
                                                  Value="{Binding Summary.RelicCaptureRP}"
                                                  Percentage="{Binding Summary.RelicCapturePercentage}"
                                                  BarColor="{DynamicResource AppHeat}" />
-                            <controls:StatBarRow Label="Timed Missions"
+                            <controls:StatBarRow Label="Timed Missions" IsVisible="{Binding IsEdenSession}"
                                                  Value="{Binding Summary.TimedMissionsRP}"
                                                  Percentage="{Binding Summary.TimedMissionsPercentage}"
                                                  BarColor="{DynamicResource AppHeat}" />

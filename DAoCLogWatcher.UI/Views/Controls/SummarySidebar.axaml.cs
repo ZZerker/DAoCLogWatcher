@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using DAoCLogWatcher.Core.Models;
 using DAoCLogWatcher.UI.Models;
 using DAoCLogWatcher.UI.Services;
 using DAoCLogWatcher.UI.ViewModels;
@@ -17,6 +18,8 @@ public partial class SummarySidebar: UserControl
 	private ZoneMapService? zoneMapService;
 	private AppSettings? appSettings;
 	private WarmapWebSocketService? warmapService;
+	private BlackthornMapService? blackthornMap;
+	private BlackthornHeraldService? heraldService;
 	private readonly DispatcherTimer renderTimer;
 	private bool isDirty;
 	private ZoneMapService.MinimapViewSpec? cachedMinimapSpec;
@@ -68,6 +71,15 @@ public partial class SummarySidebar: UserControl
 				                           this.warmapService.RelicsUpdated += (_, _) => this.isDirty = true;
 			                           }
 
+			                           this.blackthornMap ??= app.Services.GetRequiredService<BlackthornMapService>();
+			                           if(this.heraldService == null)
+			                           {
+				                           this.heraldService = app.Services.GetRequiredService<BlackthornHeraldService>();
+				                           this.heraldService.KeepsUpdated += (_, _) => this.isDirty = true;
+				                           this.heraldService.DeathsUpdated += (_, _) => this.isDirty = true;
+				                           this.heraldService.RelicsUpdated += (_, _) => this.isDirty = true;
+			                           }
+
 			                           this.zoneMapService.InitializeMinimapPlot(this.SidebarMinimap.Plot);
 			                           ChartHelper.HideAxes(this.SidebarMinimap.Plot);
 			                           ChartHelper.ApplyTheme(newVm.SettingsPopup.IsDarkTheme, this.SidebarMinimap);
@@ -99,7 +111,29 @@ public partial class SummarySidebar: UserControl
 
 	private void RenderMinimap()
 	{
-		if(this.vm == null||this.zoneMapService == null||this.cachedMinimapSpec == null)
+		if(this.vm == null||this.zoneMapService == null)
+		{
+			return;
+		}
+
+		if(this.vm.EffectiveServer == GameServer.Blackthorn&&this.blackthornMap is { IsAvailable: true })
+		{
+			lock(this.SidebarMinimap.Plot.Sync)
+			{
+				this.blackthornMap.Render(this.SidebarMinimap.Plot, this.vm.LiveBlackthornFeed, true, true, this.vm.CurrentMapLocation, compact: true);
+				if(!string.IsNullOrEmpty(this.vm.CurrentMapLocation))
+				{
+					this.blackthornMap.TryFocusZone(this.SidebarMinimap.Plot, this.vm.CurrentMapLocation, 30);
+				}
+
+				ChartHelper.HideAxes(this.SidebarMinimap.Plot);
+			}
+
+			this.SidebarMinimap.Refresh();
+			return;
+		}
+
+		if(this.cachedMinimapSpec == null)
 		{
 			return;
 		}

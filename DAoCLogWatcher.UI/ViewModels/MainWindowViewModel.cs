@@ -37,6 +37,17 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 	private readonly WatchController watchController;
 	private readonly ISessionHistoryService sessionHistoryService;
 	private readonly SessionHistoryRecorder sessionHistoryRecorder;
+	private readonly WarmapWebSocketService warmapService;
+	private readonly BlackthornHeraldService heraldService;
+
+	// App.axaml.cs owns the initial warmap start; the VM only restarts a feed it held off for
+	// Blackthorn, so constructing the VM on Eden (tests) never opens Eden's WebSocket.
+	private bool warmapStoppedForBlackthorn;
+
+	/// <summary>Live Blackthorn keep/death feed, or null while live data is off / on Eden.</summary>
+	public BlackthornHeraldService? LiveBlackthornFeed { get; private set; }
+
+	private readonly ServerDetector serverDetector = new();
 	private DateTime? sessionHistoryStartTime;
 	private DateTime lastSessionHistoryFlushUtc = DateTime.MinValue;
 	private readonly OverlayViewModel overlay;
@@ -250,10 +261,104 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 	}
 
 	[ObservableProperty] private string? detectedCharacterName;
+
+	[ObservableProperty] private string serverStatusText = "Eden (auto)";
+
+	private static GameServer? ParsePinnedServer(string? value)
+	{
+		return value switch
+		{
+				"Eden" => GameServer.Eden,
+				"Blackthorn" => GameServer.Blackthorn,
+				_ => null
+		};
+	}
+
+	/// <summary>
+	/// Server whose line formats the parsers assume: the pinned choice from settings when one is
+	/// set, otherwise what <see cref="ServerDetector"/> derived from the watched session. Eden is
+	/// the fallback while detection has no evidence. Later feature gating (warmap, herald links)
+	/// must read this property, never the raw setting.
+	/// </summary>
+	public GameServer EffectiveServer => ParsePinnedServer(this.settings.SelectedServer) ?? this.serverDetector.Server;
+
+	private void OnSelectedServerChanged(object? sender, string value)
+	{
+		this.UpdateServerStatus();
+	}
+
+	private void OnBlackthornLiveDataChanged(object? sender, bool value)
+	{
+		// Flipping the toggle takes effect immediately, without waiting for the next log line.
+		this.UpdateServerStatus();
+	}
+
+	private void UpdateServerStatus()
+	{
+		var pinned = ParsePinnedServer(this.settings.SelectedServer) != null;
+		this.ServerStatusText = $"{this.EffectiveServer} {(pinned?"(pinned)":"(auto)")}";
+
+		// Blackthorn's logs produce only PlayerKill / Tick / Siege / Misc RP, so the source
+		// breakdown hides the Eden-only categories while that server is resolved.
+		this.IsEdenSession = this.EffectiveServer == GameServer.Eden;
+
+		// Server-gated integrations follow the resolved server. Both calls are idempotent, so
+		// running this per log line is cheap.
+		HeraldLinks.ActiveServer = this.EffectiveServer;
+		if(this.EffectiveServer == GameServer.Blackthorn)
+		{
+			// Also set when App never started it (pinned Blackthorn), so switching back to Eden opens it.
+			this.warmapService.Stop();
+			this.warmapStoppedForBlackthorn = true;
+
+			// The herald feed is the Blackthorn counterpart, but only with explicit user consent
+			// (settings toggle, default off).
+			if(this.settings.BlackthornLiveData)
+			{
+				if(!this.heraldService.IsRunning)
+				{
+					this.heraldService.Start();
+				}
+
+				this.LiveBlackthornFeed = this.heraldService;
+			}
+			else
+			{
+				this.heraldService.Stop();
+				this.LiveBlackthornFeed = null;
+			}
+		}
+		else
+		{
+			this.heraldService.Stop();
+			this.LiveBlackthornFeed = null;
+			if(this.warmapStoppedForBlackthorn)
+			{
+				this.warmapStoppedForBlackthorn = false;
+				this.warmapService.Start();
+			}
+		}
+	}
+
 	[ObservableProperty] private int kills;
 	[ObservableProperty] private int deaths;
 	[ObservableProperty] private int bestMultiKill;
 	[ObservableProperty] private string? currentMapLocation;
+
+	/// <summary>True while the resolved server is Eden; drives server-specific UI like the RP source list.</summary>
+	[ObservableProperty] private bool isEdenSession = true;
+
+	/// <summary>
+	/// Label for the periodic RvR reward row. Eden's lines are literally "Battle Tick"s; Blackthorn's
+	/// in-game system is called "Frontiers Contribution" (the 3-minute payout every frontier activity
+	/// feeds: kills, keep lords, repairs, supply camps, scouting posts).
+	/// </summary>
+	public string TickRowLabel => this.IsEdenSession?"Ticks":"Frontiers Contribution";
+
+	partial void OnIsEdenSessionChanged(bool value)
+	{
+		this.OnPropertyChanged(nameof(this.TickRowLabel));
+	}
 
 	public event EventHandler? MinimapLocationChanged;
 
@@ -304,7 +409,8 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 	                           IFrontierMapService frontierMapService,
 	                           ISessionHistoryService sessionHistoryService,
 	                           SessionHistoryRecorder sessionHistoryRecorder,
-	                           WarmapWebSocketService warmapService)
+	                           WarmapWebSocketService warmapService,
+	                           BlackthornHeraldService heraldService)
 	{
 		this.watchSession = watchSession;
 		this.notificationService = notificationService;
@@ -316,6 +422,8 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 		this.settings = settings;
 		this.sessionHistoryService = sessionHistoryService;
 		this.sessionHistoryRecorder = sessionHistoryRecorder;
+		this.warmapService = warmapService;
+		this.heraldService = heraldService;
 		this.watchController = new WatchController(watchSession);
 		this.Summary = summary;
 		this.ChartData = chartData;
@@ -352,6 +460,9 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 		                                  });
 		this.Dashboard = new DashboardViewModel(this.settings, this.settingsService);
 		this.SettingsPopup = new SettingsPopupViewModel(this.settings, this.settingsService);
+		this.SettingsPopup.SelectedServerChanged += this.OnSelectedServerChanged;
+		this.SettingsPopup.BlackthornLiveDataChanged += this.OnBlackthornLiveDataChanged;
+		this.UpdateServerStatus();
 		this.SessionPicker = new SessionPickerViewModel(() => this.CurrentFilePath ?? this.GetLogPath(), this.OpenRecentSessionCoreAsync, msg => this.WatchError = msg);
 		this.CombatStats = new CombatStatsViewModel(this.combatProcessor, this.CombatSummary);
 		this.FrontierMap = frontierMapService.Load();
@@ -630,6 +741,10 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 	{
 		this.ResetParsingDebounce();
 
+		// Server detection runs on every yielded line (raw text) before anything consumes it.
+		this.serverDetector.Observe(logLine.Text);
+		this.UpdateServerStatus();
+
 		this.processor.Process(logLine, this.watchSession.CurrentSessionStart, out var characterChanged, out var killStatsChanged);
 
 		this.combatProcessor.Process(logLine);
@@ -702,7 +817,8 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 
 	private static string FormatKillFeed(RealmPointLogEntry e)
 	{
-		var who = string.IsNullOrWhiteSpace(e.VictimName)?e.Source:e.VictimName;
+		// Details holds the server-aware display label ("Frontiers Contribution", "Keep Capture: X"); Source is the raw enum name.
+		var who = string.IsNullOrWhiteSpace(e.VictimName)?e.Details:e.VictimName;
 		return $"{who} +{e.Points} RP";
 	}
 
@@ -830,6 +946,8 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 		this.CombatSummary.Reset();
 		this.processor.Reset();
 		this.combatProcessor.Reset();
+		this.serverDetector.Reset();
+		this.UpdateServerStatus();
 		this.CombatStats.Reset();
 		this.ZoneActivity.Reset();
 		this.DetectedCharacterName = null;
@@ -842,6 +960,9 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 	{
 		this.processor.EntryProcessed -= this.OnEntryProcessed;
 		this.processor.MultiKillDetected -= this.OnMultiKillDetected;
+		this.SettingsPopup.SelectedServerChanged -= this.OnSelectedServerChanged;
+		this.SettingsPopup.BlackthornLiveDataChanged -= this.OnBlackthornLiveDataChanged;
+		this.heraldService.Dispose();
 		this.ZoneActivity.Dispose();
 		this.CampaignEvents.Dispose();
 		this.CombatStats.Dispose();

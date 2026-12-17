@@ -46,12 +46,20 @@ public partial class App: Application
 			services.AddSingleton<IFrontierMapService, FrontierMapService>();
 			services.AddSingleton<ZoneMapService>();
 			services.AddSingleton<WarmapWebSocketService>();
+			services.AddSingleton<BlackthornHeraldService>();
+			services.AddSingleton<BlackthornMapService>();
 			services.AddSingleton<MainWindowViewModel>();
 			var provider = services.BuildServiceProvider();
 			this.Services = provider;
 
+			// Blackthorn has no live socket feed wired yet, so a pinned Blackthorn choice must not
+			// open Eden's warmap WebSocket at all. Under "Auto" the feed starts (Eden default) and
+			// MainWindowViewModel stops it the moment detection resolves Blackthorn.
 			var warmap = provider.GetRequiredService<WarmapWebSocketService>();
-			warmap.Start();
+			if(provider.GetRequiredService<AppSettings>().SelectedServer != AppSettings.BlackthornServerSetting)
+			{
+				warmap.Start();
+			}
 
 			var vm = provider.GetRequiredService<MainWindowViewModel>();
 			var mainWindow = new MainWindow

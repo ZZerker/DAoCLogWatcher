@@ -55,8 +55,14 @@ public sealed class ZoneKillTracker
 	{
 		var killDateTime = ResolveKillDateTime(killEvent.Timestamp, sessionStartTime);
 		this.allKillTimes.Add(killDateTime);
-		this.recentKills.AddLast(new ZoneKillEntry(killDateTime, killEvent.Zone));
-		this.TrackUniqueZone(killEvent.Zone);
+		// Blackthorn omits the "in {zone}." suffix on some kill broadcasts; those still count
+		// as kill activity over time but are excluded from per-zone counts.
+		if(!string.IsNullOrEmpty(killEvent.Zone))
+		{
+			this.recentKills.AddLast(new ZoneKillEntry(killDateTime, killEvent.Zone));
+			this.TrackUniqueZone(killEvent.Zone);
+		}
+
 		this.ExpireTooOld(killDateTime);
 		this.UpdateCounts(killDateTime);
 		this.UpdateActivityPoints(killDateTime);
