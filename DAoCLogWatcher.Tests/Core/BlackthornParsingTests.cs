@@ -101,6 +101,36 @@ public sealed class BlackthornParsingTests: IDisposable
 	}
 
 	[Fact]
+	public async Task ZoneLine_ThenRegionLine_EmitsZoneAndSubArea()
+	{
+		var content = "*** Chat Log Opened: Wed Dec 16 10:58:00 2026\n" + "[11:29:39] You have entered Uppland.\n" + "[11:29:39] (Region) You have entered Svasud Faste.\n" + "[11:29:56] (Region) You have entered Svasud Faste Bind Stone.\n" + "[12:08:31] You have entered Pennine Mountains.\n" + "[12:09:48] (Region) You have entered Glipin Camp.\n" + "[12:10:30] end marker\n";
+
+		var lines = await this.WatchAllAsync(content, "end marker");
+
+		lines.OfType<RegionLogLine>().Select(l => (l.Event.Location, l.Event.IsZone)).Should().Equal(("Uppland", true), ("Svasud Faste", false), ("Svasud Faste Bind Stone", false), ("Pennine Mountains", true), ("Glipin Camp", false));
+	}
+
+	[Fact]
+	public async Task AreaOfControlHouseAndLeftLines_EmitNoRegionEvent()
+	{
+		var content = "*** Chat Log Opened: Wed Dec 16 10:58:00 2026\n" + "[11:35:29] You have entered Caer Benowyc Supply Camp's area of control.\n" + "[11:35:45] You have entered Caer Benowyc's area of control.\n" + "[23:09:52] You have entered house number 3365.\n" + "[23:10:24] (Region) You have left Fanach Mala.\n" + "[23:10:30] end marker\n";
+
+		var lines = await this.WatchAllAsync(content, "end marker");
+
+		lines.OfType<RegionLogLine>().Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task EdenZoneThenRegionInSameSecond_EmitsBothInOrder()
+	{
+		var content = "*** Chat Log Opened: Wed Dec 16 10:58:00 2026\n" + "[23:09:49] You have entered Meath.\n" + "[23:09:49] (Region) You have entered Fanach Mala.\n" + "[23:10:30] end marker\n";
+
+		var lines = await this.WatchAllAsync(content, "end marker");
+
+		lines.OfType<RegionLogLine>().Select(l => (l.Event.Location, l.Event.IsZone)).Should().Equal(("Meath", true), ("Fanach Mala", false));
+	}
+
+	[Fact]
 	public async Task QueuedRpEntryDrainingOnASendLine_DoesNotShadowTheSend()
 	{
 		// The flush on "You get 60" queues 75 and its rested 37; the 37 drains on the next line,

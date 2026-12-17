@@ -245,10 +245,10 @@ public partial class DashboardTabView: UserControl
 			this.MinimapZoomPanel.Ratio = 1.0;
 			lock(this.MinimapZoomPlot.Plot.Sync)
 			{
-				this.blackthornMap.Render(this.MinimapZoomPlot.Plot, viewModel.LiveBlackthornFeed, true, true, viewModel.CurrentMapLocation, compact: true);
-				if(!string.IsNullOrEmpty(viewModel.CurrentMapLocation))
+				this.blackthornMap.Render(this.MinimapZoomPlot.Plot, viewModel.LiveBlackthornFeed, true, true, viewModel.CurrentZone, compact: true);
+				if(!string.IsNullOrEmpty(viewModel.CurrentZone))
 				{
-					this.blackthornMap.TryFocusZone(this.MinimapZoomPlot.Plot, viewModel.CurrentMapLocation, 30);
+					this.blackthornMap.TryFocusZone(this.MinimapZoomPlot.Plot, viewModel.CurrentZone, 30);
 				}
 
 				ChartHelper.HideAxes(this.MinimapZoomPlot.Plot);

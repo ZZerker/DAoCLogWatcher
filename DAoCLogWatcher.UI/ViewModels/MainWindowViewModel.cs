@@ -345,6 +345,9 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 	[ObservableProperty] private int bestMultiKill;
 	[ObservableProperty] private string? currentMapLocation;
 
+	// Last zone-crossing line only, used by the Blackthorn map whose tiles are zones.
+	[ObservableProperty] private string? currentZone;
+
 	/// <summary>True while the resolved server is Eden; drives server-specific UI like the RP source list.</summary>
 	[ObservableProperty] private bool isEdenSession = true;
 
@@ -363,6 +366,11 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 	public event EventHandler? MinimapLocationChanged;
 
 	partial void OnCurrentMapLocationChanged(string? value)
+	{
+		this.MinimapLocationChanged?.Invoke(this, EventArgs.Empty);
+	}
+
+	partial void OnCurrentZoneChanged(string? value)
 	{
 		this.MinimapLocationChanged?.Invoke(this, EventArgs.Empty);
 	}
@@ -765,6 +773,10 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 		if(logLine is RegionLogLine { Event: var region })
 		{
 			this.CurrentMapLocation = region.Location;
+			if(region.IsZone)
+			{
+				this.CurrentZone = region.Location;
+			}
 		}
 
 		if(logLine is SendLogLine { Event: var send }&&this.ShowSendNotifications)

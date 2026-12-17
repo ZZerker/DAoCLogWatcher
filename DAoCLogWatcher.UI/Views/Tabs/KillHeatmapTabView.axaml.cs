@@ -264,7 +264,7 @@ public partial class KillHeatmapTabView: UserControl
 
 		lock(this.KillHeatmapPlot.Plot.Sync)
 		{
-			this.blackthornMap!.Render(this.KillHeatmapPlot.Plot, feed, showHeat, showRelics, this.vm?.CurrentMapLocation, compact: false);
+			this.blackthornMap!.Render(this.KillHeatmapPlot.Plot, feed, showHeat, showRelics, this.vm?.CurrentZone, compact: false);
 		}
 
 		this.blackthornRendered = true;

@@ -120,10 +120,10 @@ public partial class SummarySidebar: UserControl
 		{
 			lock(this.SidebarMinimap.Plot.Sync)
 			{
-				this.blackthornMap.Render(this.SidebarMinimap.Plot, this.vm.LiveBlackthornFeed, true, true, this.vm.CurrentMapLocation, compact: true);
-				if(!string.IsNullOrEmpty(this.vm.CurrentMapLocation))
+				this.blackthornMap.Render(this.SidebarMinimap.Plot, this.vm.LiveBlackthornFeed, true, true, this.vm.CurrentZone, compact: true);
+				if(!string.IsNullOrEmpty(this.vm.CurrentZone))
 				{
-					this.blackthornMap.TryFocusZone(this.SidebarMinimap.Plot, this.vm.CurrentMapLocation, 30);
+					this.blackthornMap.TryFocusZone(this.SidebarMinimap.Plot, this.vm.CurrentZone, 30);
 				}
 
 				ChartHelper.HideAxes(this.SidebarMinimap.Plot);

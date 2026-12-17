@@ -11,6 +11,7 @@ internal sealed partial class LogLineParser
 	private static readonly Regex KillLineRegex = GenerateKillLineRegex();
 	private static readonly Regex SendLineRegex = GenerateSendLineRegex();
 	private static readonly Regex RegionLineRegex = GenerateRegionLineRegex();
+	private static readonly Regex ZoneLineRegex = GenerateZoneLineRegex();
 
 	private readonly RealmPointParser rpParser = new();
 	private readonly CombatParser combatParser = new();
@@ -139,6 +140,11 @@ internal sealed partial class LogLineParser
 
 	private static RegionEvent? TryDetectRegionEvent(string line)
 	{
+		if(line.Contains("] You have entered "))
+		{
+			return TryDetectZoneEvent(line);
+		}
+
 		if(!line.Contains("(Region) You have entered "))
 		{
 			return null;
@@ -150,8 +156,28 @@ internal sealed partial class LogLineParser
 			return null;
 		}
 
-		return new RegionEvent(timestamp, match.Groups["location"].Value);
+		return new RegionEvent(timestamp, match.Groups["location"].Value, false);
 	}
+
+	private static RegionEvent? TryDetectZoneEvent(string line)
+	{
+		var match = ZoneLineRegex.Match(line);
+		if(!match.Success||!TryParseTimestamp(match, out var timestamp))
+		{
+			return null;
+		}
+
+		var location = match.Groups["location"].Value;
+		if(location.EndsWith("'s area of control", StringComparison.Ordinal)||location.StartsWith("house number ", StringComparison.Ordinal))
+		{
+			return null;
+		}
+
+		return new RegionEvent(timestamp, location, true);
+	}
+
+	[GeneratedRegex(@"^\[(?<timestamp>\d{2}:\d{2}:\d{2})\] You have entered (?<location>.+)\.$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
+	private static partial Regex GenerateZoneLineRegex();
 
 	[GeneratedRegex(@"^\[(?<timestamp>\d{2}:\d{2}:\d{2})\] \(Region\) You have entered (?<location>.+)\.$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
 	private static partial Regex GenerateRegionLineRegex();
