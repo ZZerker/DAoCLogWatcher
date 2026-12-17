@@ -287,12 +287,6 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 		this.UpdateServerStatus();
 	}
 
-	private void OnBlackthornLiveDataChanged(object? sender, bool value)
-	{
-		// Flipping the toggle takes effect immediately, without waiting for the next log line.
-		this.UpdateServerStatus();
-	}
-
 	private void UpdateServerStatus()
 	{
 		var pinned = ParsePinnedServer(this.settings.SelectedServer) != null;
@@ -311,22 +305,9 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 			this.warmapService.Stop();
 			this.warmapStoppedForBlackthorn = true;
 
-			// The herald feed is the Blackthorn counterpart, but only with explicit user consent
-			// (settings toggle, default off).
-			if(this.settings.BlackthornLiveData)
-			{
-				if(!this.heraldService.IsRunning)
-				{
-					this.heraldService.Start();
-				}
-
-				this.LiveBlackthornFeed = this.heraldService;
-			}
-			else
-			{
-				this.heraldService.Stop();
-				this.LiveBlackthornFeed = null;
-			}
+			// The herald feed is the Blackthorn counterpart of the Eden warmap.
+			this.heraldService.Start();
+			this.LiveBlackthornFeed = this.heraldService;
 		}
 		else
 		{
@@ -469,7 +450,6 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 		this.Dashboard = new DashboardViewModel(this.settings, this.settingsService);
 		this.SettingsPopup = new SettingsPopupViewModel(this.settings, this.settingsService);
 		this.SettingsPopup.SelectedServerChanged += this.OnSelectedServerChanged;
-		this.SettingsPopup.BlackthornLiveDataChanged += this.OnBlackthornLiveDataChanged;
 		this.UpdateServerStatus();
 		this.SessionPicker = new SessionPickerViewModel(() => this.CurrentFilePath ?? this.GetLogPath(), this.OpenRecentSessionCoreAsync, msg => this.WatchError = msg);
 		this.CombatStats = new CombatStatsViewModel(this.combatProcessor, this.CombatSummary);
@@ -973,7 +953,6 @@ public partial class MainWindowViewModel: ViewModelBase, IDisposable
 		this.processor.EntryProcessed -= this.OnEntryProcessed;
 		this.processor.MultiKillDetected -= this.OnMultiKillDetected;
 		this.SettingsPopup.SelectedServerChanged -= this.OnSelectedServerChanged;
-		this.SettingsPopup.BlackthornLiveDataChanged -= this.OnBlackthornLiveDataChanged;
 		this.heraldService.Dispose();
 		this.ZoneActivity.Dispose();
 		this.CampaignEvents.Dispose();

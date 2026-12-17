@@ -24,7 +24,6 @@ public sealed partial class SettingsPopupViewModel: ObservableObject
 		this.usePrereleases = settings.UsePrereleases;
 		this.updateCheckIntervalMinutes = settings.UpdateCheckIntervalMinutes;
 		this.selectedServer = settings.SelectedServer;
-		this.blackthornLiveData = settings.BlackthornLiveData;
 	}
 
 	/// <summary>Choices for the server dropdown. "Auto" detects from log format evidence.</summary>
@@ -34,20 +33,6 @@ public sealed partial class SettingsPopupViewModel: ObservableObject
 	public event EventHandler<string>? SelectedServerChanged;
 
 	[ObservableProperty] private string selectedServer;
-
-	// Master switch for the Blackthorn herald live feed (socket + one seed request). Off = no
-	// background network traffic to herald.blackthorn-daoc.com at all.
-	[ObservableProperty] private bool blackthornLiveData;
-
-	partial void OnBlackthornLiveDataChanged(bool value)
-	{
-		this.settings.BlackthornLiveData = value;
-		this.settingsService.Save(this.settings);
-		this.BlackthornLiveDataChanged?.Invoke(this, value);
-	}
-
-	/// <summary>Raised when the live-data toggle flips, so the VM starts/stops the feed immediately.</summary>
-	public event EventHandler<bool>? BlackthornLiveDataChanged;
 
 	partial void OnSelectedServerChanged(string value)
 	{

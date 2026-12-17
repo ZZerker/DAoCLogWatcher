@@ -28,6 +28,7 @@ public sealed class MainWindowViewModelTests: IDisposable
 	private readonly IFrontierMapService mockFrontierMapService = Substitute.For<IFrontierMapService>();
 	private readonly ISessionHistoryService mockSessionHistoryService = Substitute.For<ISessionHistoryService>();
 	private readonly WarmapWebSocketService warmapService = new();
+	private readonly BlackthornHeraldService heraldService = new() { ConnectEnabled = false };
 
 	public MainWindowViewModelTests()
 	{
@@ -61,7 +62,7 @@ public sealed class MainWindowViewModelTests: IDisposable
 		                               this.mockSessionHistoryService,
 		                               recorder,
 		                               this.warmapService,
-		                               new BlackthornHeraldService());
+		                               this.heraldService);
 	}
 
 	public void Dispose()
@@ -88,6 +89,27 @@ public sealed class MainWindowViewModelTests: IDisposable
 		           });
 
 		this.warmapService.IsRunning.Should().BeFalse();
+	}
+
+	[Fact]
+	public void Constructor_WithPinnedBlackthorn_StartsHeraldFeedWithoutAnOptIn()
+	{
+		var vm = this.Build(new AppSettings
+		                    {
+				                    SelectedServer = AppSettings.BlackthornServerSetting
+		                    });
+
+		this.heraldService.IsRunning.Should().BeTrue();
+		vm.LiveBlackthornFeed.Should().BeSameAs(this.heraldService);
+	}
+
+	[Fact]
+	public void Constructor_WithDefaultSettings_DoesNotStartHeraldFeed()
+	{
+		var vm = this.Build();
+
+		this.heraldService.IsRunning.Should().BeFalse();
+		vm.LiveBlackthornFeed.Should().BeNull();
 	}
 
 	[Fact]

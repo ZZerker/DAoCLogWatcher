@@ -19,8 +19,8 @@ namespace DAoCLogWatcher.UI.Services;
 /// <c>wss://herald.blackthorn-daoc.com/ws/</c> exactly as the site's own websocket.js does.
 /// <para>
 /// Traffic is intentionally minimal: one GET per connection attempt plus a re-seed GET every
-/// 10 minutes, and one persistent socket with a 30 s protocol heartbeat. It never starts while the resolved server is Eden, nor unless the user turns
-/// on <see cref="Models.AppSettings.BlackthornLiveData"/>.
+/// 10 minutes, and one persistent socket with a 30 s protocol heartbeat. It runs only while the
+/// resolved server is Blackthorn, like the Eden warmap runs only while it is Eden.
 /// </para>
 /// </summary>
 public sealed class BlackthornHeraldService: IDisposable
@@ -61,6 +61,10 @@ public sealed class BlackthornHeraldService: IDisposable
 	public event EventHandler? DeathsUpdated;
 
 	public bool IsRunning { get; private set; }
+
+	/// <summary>False keeps <see cref="Start"/> from opening any connection, so tests that resolve
+	/// Blackthorn never reach the herald site.</summary>
+	internal bool ConnectEnabled { get; init; } = true;
 
 	/// <summary>True once the HTML seed succeeded; live deltas work either way but the map is incomplete before this.</summary>
 	public bool IsSeeded
@@ -106,6 +110,11 @@ public sealed class BlackthornHeraldService: IDisposable
 		}
 
 		this.IsRunning = true;
+		if(!this.ConnectEnabled)
+		{
+			return;
+		}
+
 		this.cts = new CancellationTokenSource();
 		// Captured, not read from this.cts at tick time: a tick racing Stop() would see a null or
 		// disposed source. The captured token is already cancelled then, so the late seed is a no-op.
@@ -116,7 +125,7 @@ public sealed class BlackthornHeraldService: IDisposable
 
 	/// <summary>
 	/// Stops the feed and drops all cached state so widgets fall back to their empty look. Called when
-	/// the resolved server is Eden or the user turns live data off. Idempotent.
+	/// the resolved server is Eden. Idempotent.
 	/// </summary>
 	public void Stop()
 	{
