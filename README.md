@@ -22,7 +22,7 @@ Then, in the game:
 2. Type **`/stats`** so the app can pick up your character name
 3. In the app, click **Browse Sessions** and pick your current session (or **Open DAoC Log** to tail from now)
 
-Beta builds: **Settings > Updates > Use pre-releases**. Flatpak and a plain archive are also available, see [Installation details](#installation-details).
+Beta builds: **Settings > Updates > Use pre-releases**. A plain archive is also available, see [Installation details](#installation-details).
 
 ---
 
@@ -83,14 +83,7 @@ chmod +x DAoCLogWatcher.AppImage
 
 Updates replace the AppImage in place. To also receive beta builds, enable **Settings > Updates > Use pre-releases**.
 
-**Flatpak.** Pick this if you want the sandbox. The in-app updater is disabled in this build, so new versions mean re-downloading the bundle, and the KDE Wayland rule has to be imported by hand (see below).
-
-```bash
-flatpak install --user DAoCLogWatcher.flatpak
-flatpak run io.github.zzerker.DAoCLogWatcher
-```
-
-**Plain archive.** Extract the Linux archive from the Releases page and run `DAoCLogWatcher.UI`. Requires the [.NET 10 Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). No auto-update.
+**Plain archive.** Extract the Linux archive from the Releases page and run `DAoCLogWatcher.UI`. It is self-contained, so no .NET runtime is needed. No auto-update.
 
 > Playing on Wayland? Read [Linux overlay on Wayland](#linux-overlay-on-wayland) before enabling the overlay.
 
@@ -153,7 +146,7 @@ The app has no native Wayland backend and runs through **XWayland**. On Wayland 
 
 A one-time window rule raises only the overlay into KWin's on-screen-display layer, above fullscreen. The game itself is untouched.
 
-The **AppImage and plain archive add this rule automatically** on first launch when they detect a KDE Plasma Wayland session. The **Flatpak** build is sandboxed and cannot reach KWin's config, so import the rule yourself:
+The **AppImage and plain archive add this rule automatically** on first launch when they detect a KDE Plasma Wayland session. If the rule is missing, for example because you declined it, import it yourself:
 
 1. Download [`linux/DAoC-Overlay-KDE-Wayland.kwinrule`](linux/DAoC-Overlay-KDE-Wayland.kwinrule)
 2. **System Settings > Window Management > Window Rules > Import**, choose the file, **Apply**
@@ -163,7 +156,7 @@ Or create it by hand under *System Settings > Window Management > Window Rules >
 
 | Field | Value |
 |---|---|
-| Window class | `io.github.zzerker.DAoCLogWatcher`, Exact Match |
+| Window class | `DAoCLogWatcher`, Substring Match |
 | Window title | `DAoC Overlay`, Exact Match |
 | Layer | **Force** to `On Screen Display` |
 
@@ -182,7 +175,6 @@ Or create it by hand under *System Settings > Window Management > Window Rules >
 |---|---|
 | Combat parsing | Depends on log line formats; uncommon classes or abilities may need fixes. [Report issues](https://github.com/ZZerker/DAoCLogWatcher/issues) with log examples |
 | Overlay on Wayland | Needs the KWin rule on KDE, an X11 session elsewhere. See [Linux overlay on Wayland](#linux-overlay-on-wayland) |
-| Flatpak | No in-app updates, KWin rule must be imported manually |
 
 ---
 
@@ -194,7 +186,7 @@ Join the [Discord](https://discord.gg/V7Z5y3Ke9v) for bug reports, feature reque
 
 ## Building from source
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0).
+Requires the [.NET 11 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/11.0).
 
 ```bash
 git clone https://github.com/ZZerker/DAoCLogWatcher.git
