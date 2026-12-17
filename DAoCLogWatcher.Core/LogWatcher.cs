@@ -138,19 +138,12 @@ public sealed partial class LogWatcher: IDisposable, IAsyncDisposable
 					var heal = this.ApplyTimeFilter(parsed.HealEvent, e => e.Timestamp);
 					var miss = this.ApplyTimeFilter(parsed.MissEvent, e => e.Timestamp);
 
-					var logLine = CreateLogLine(line, entry, damage, heal, miss, parsed.KillEvent, parsed.SendEvent, parsed.RegionEvent);
-					logLine = logLine with
-					          {
-							          DetectedCharacterName = parsed.CharacterName
-					          };
-					yield return logLine;
-
-					// TryParse may flush a stale pending event AND return a new event on the same line.
-					// The chain above picks the flushed event first -- emit the secondary event now.
-					var secondary = GetSecondaryLogLine(line, damage, heal, miss, parsed.CharacterName);
-					if(secondary != null)
+					foreach(var logLine in CreateLogLines(line, entry, damage, heal, miss, parsed.KillEvent, parsed.SendEvent, parsed.RegionEvent))
 					{
-						yield return secondary;
+						yield return logLine with
+						             {
+								             DetectedCharacterName = parsed.CharacterName
+						             };
 					}
 				}
 			}
@@ -184,69 +177,62 @@ public sealed partial class LogWatcher: IDisposable, IAsyncDisposable
 		return this.ShouldProcessTimestamp(getTimestamp(evt))?evt:null;
 	}
 
-	private static LogLine CreateLogLine(string line, RealmPointEntry? entry, DamageEvent? damageEvent, HealEvent? healEvent, MissEvent? missEvent, KillEvent? killEvent, SendEvent? sendEvent, RegionEvent? regionEvent)
+	/// <summary>
+	/// One <see cref="LogLine"/> per event the parsers produced for this input line, or a single
+	/// <see cref="UnknownLogLine"/> when there is none. A line can carry several unrelated events:
+	/// the RP parser drains queued entries on whatever line comes next, and parsers flush a stale
+	/// pending event on the line that also starts a new one. Yielding only the first would drop the rest.
+	/// </summary>
+	private static IEnumerable<LogLine> CreateLogLines(string line, RealmPointEntry? entry, DamageEvent? damageEvent, HealEvent? healEvent, MissEvent? missEvent, KillEvent? killEvent, SendEvent? sendEvent, RegionEvent? regionEvent)
 	{
+		var any = false;
+
 		if(entry != null)
 		{
-			return new RealmPointLogLine(line, entry);
+			any = true;
+			yield return new RealmPointLogLine(line, entry);
 		}
 
 		if(damageEvent != null)
 		{
-			return new DamageLogLine(line, damageEvent);
+			any = true;
+			yield return new DamageLogLine(line, damageEvent);
 		}
 
 		if(healEvent != null)
 		{
-			return new HealLogLine(line, healEvent);
+			any = true;
+			yield return new HealLogLine(line, healEvent);
 		}
 
 		if(missEvent != null)
 		{
-			return new MissLogLine(line, missEvent);
+			any = true;
+			yield return new MissLogLine(line, missEvent);
 		}
 
 		if(killEvent != null)
 		{
-			return new KillLogLine(line, killEvent);
+			any = true;
+			yield return new KillLogLine(line, killEvent);
 		}
 
 		if(sendEvent != null)
 		{
-			return new SendLogLine(line, sendEvent);
+			any = true;
+			yield return new SendLogLine(line, sendEvent);
 		}
 
 		if(regionEvent != null)
 		{
-			return new RegionLogLine(line, regionEvent);
+			any = true;
+			yield return new RegionLogLine(line, regionEvent);
 		}
 
-		return new UnknownLogLine(line);
-	}
-
-	/// <summary>
-	/// Returns a secondary <see cref="LogLine"/> when <see cref="CombatParser.TryParse"/> flushed
-	/// a stale event AND produced a new one on the same input line, null otherwise.
-	/// </summary>
-	private static LogLine? GetSecondaryLogLine(string line, DamageEvent? damage, HealEvent? heal, MissEvent? miss, string? charName)
-	{
-		if(damage != null&&heal != null)
+		if(!any)
 		{
-			return new HealLogLine(line, heal)
-			       {
-					       DetectedCharacterName = charName
-			       };
+			yield return new UnknownLogLine(line);
 		}
-
-		if(damage != null&&miss != null)
-		{
-			return new MissLogLine(line, miss)
-			       {
-					       DetectedCharacterName = charName
-			       };
-		}
-
-		return null;
 	}
 
 	// ── Line buffer and I/O ──────────────────────────────────────────────
@@ -446,6 +432,6 @@ public sealed partial class LogWatcher: IDisposable, IAsyncDisposable
 		this.LastPosition = stream.Position;
 	}
 
-	[GeneratedRegex(@"^Statistics for (?<name>\w+) this Session:$", RegexOptions.CultureInvariant)]
+	[GeneratedRegex(@"^Statistics for (?<name>\w+) this Session:$", RegexOptions.CultureInvariant|RegexOptions.IgnoreCase)]
 	private static partial Regex GenerateStatsCharacterRegex();
 }

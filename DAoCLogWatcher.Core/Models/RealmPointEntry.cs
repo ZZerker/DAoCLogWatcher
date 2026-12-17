@@ -18,4 +18,7 @@ public sealed record RealmPointEntry
 
 	/// <summary>True when the current player was the killer (deathblow), false for assist kills.</summary>
 	public bool IsDeathblow { get; init; }
+
+	/// <summary>True when the parser already decided the victim, possibly none; LogLineParser must not correlate a broadcast.</summary>
+	public bool IsKillAttributionFinal { get; init; }
 }

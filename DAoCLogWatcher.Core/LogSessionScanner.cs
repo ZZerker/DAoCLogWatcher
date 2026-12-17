@@ -202,6 +202,6 @@ public static partial class LogSessionScanner
 	[GeneratedRegex(@"^\*\*\* Chat Log Closed: (?<date>.+)$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
 	private static partial Regex GenerateCloseRegex();
 
-	[GeneratedRegex(@"^Statistics for (?<name>\w+) this Session:$", RegexOptions.CultureInvariant)]
+	[GeneratedRegex(@"^Statistics for (?<name>\w+) this Session:$", RegexOptions.CultureInvariant|RegexOptions.IgnoreCase)]
 	private static partial Regex GenerateCharacterRegex();
 }

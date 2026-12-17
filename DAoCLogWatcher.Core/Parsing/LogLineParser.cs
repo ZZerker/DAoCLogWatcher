@@ -20,7 +20,7 @@ internal sealed partial class LogLineParser
 
 	internal ParseResult Parse(string line, string? currentCharacterName)
 	{
-		this.rpParser.TryParse(line, out var entry);
+		this.rpParser.TryParse(line, GetRecentPlayerKill(this.lastKillEvent), currentCharacterName, out var entry);
 		this.combatParser.TryParse(line, out var damageEvent, out var healEvent, out var missEvent);
 
 		var killEvent = TryDetectKillEvent(line);
@@ -43,7 +43,8 @@ internal sealed partial class LogLineParser
 
 	private static RealmPointEntry? CorrelateKillWithRp(RealmPointEntry? entry, KillEvent? lastKillEvent, string? characterName)
 	{
-		if(entry == null||entry.Source != RealmPointSource.PlayerKill||lastKillEvent == null||lastKillEvent.IsNpc)
+		// The parser already attributed the cluster-adjacent victim (and deathblow) for kill RP.
+		if(entry == null||entry.IsKillAttributionFinal||entry.Victim != null||entry.Source != RealmPointSource.PlayerKill||lastKillEvent == null||lastKillEvent.IsNpc)
 		{
 			return entry;
 		}
@@ -75,12 +76,13 @@ internal sealed partial class LogLineParser
 		}
 
 		var victim = match.Groups["victim"].Value;
+		var zoneGroup = match.Groups["zone"];
 		return new KillEvent
 		       {
 				       Timestamp = timestamp,
 				       Victim = victim,
 				       Killer = match.Groups["killer"].Value,
-				       Zone = match.Groups["zone"].Value,
+				       Zone = zoneGroup.Success?zoneGroup.Value:null,
 				       IsNpc = NpcFilter.IsNpc(victim)
 		       };
 	}
@@ -111,8 +113,26 @@ internal sealed partial class LogLineParser
 		return TimeOnly.TryParseExact(match.Groups["timestamp"].Value, "HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out timestamp);
 	}
 
-	[GeneratedRegex(@"^\[(?<timestamp>\d{2}:\d{2}:\d{2})\] (?<victim>.+?) was just killed by (?<killer>\w+) in (?<zone>.+)\.$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
+	[GeneratedRegex(@"^\[(?<timestamp>\d{2}:\d{2}:\d{2})\] (?<victim>.+?) was just killed by (?<killer>\w+)(?: in (?<zone>.+))?\.!?$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
 	private static partial Regex GenerateKillLineRegex();
+
+	/// <summary>
+	/// The last kill broadcast usable for RP classification, or null. Only player-vs-player
+	/// broadcasts qualify: the victim must not be an NPC. The killer needs no check here because
+	/// the kill line regex only accepts a single-word killer, so multi-word monster names
+	/// ("a spectral hog") never become a <see cref="KillEvent"/>. Used by
+	/// <see cref="RealmPointParser"/> to classify Blackthorn's bare "You get N realm points!" kill
+	/// lines, which carry no confirmation.
+	/// </summary>
+	private static KillEvent? GetRecentPlayerKill(KillEvent? lastKillEvent)
+	{
+		if(lastKillEvent == null||lastKillEvent.IsNpc)
+		{
+			return null;
+		}
+
+		return lastKillEvent;
+	}
 
 	[GeneratedRegex(@"^\[(?<timestamp>\d{2}:\d{2}:\d{2})\] @@(?<sender>\w+) sends, ""(?<message>.+)""$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
 	private static partial Regex GenerateSendLineRegex();

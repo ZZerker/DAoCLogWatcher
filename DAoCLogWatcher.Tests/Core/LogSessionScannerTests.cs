@@ -113,6 +113,16 @@ public sealed class LogSessionScannerTests: IDisposable
 	}
 
 	[Fact]
+	public void Scan_BlackthornLowercaseSessionHeader_ExtractsCharacterName()
+	{
+		// chat.log 8154916: Blackthorn writes "Statistics for Dwalin this session:" (lowercase s).
+		var path = this.CreateTempFile(OpenLine(D1) + "Statistics for Dwalin this session:\n");
+		var sessions = LogSessionScanner.Scan(path);
+
+		sessions[0].CharacterName.Should().Be("Dwalin");
+	}
+
+	[Fact]
 	public void Scan_CharacterNameOnlyTakenFromFirstStatsLine()
 	{
 		var path = this.CreateTempFile(OpenLine(D1) + StatsLine("Zordrak") + StatsLine("Altchar"));

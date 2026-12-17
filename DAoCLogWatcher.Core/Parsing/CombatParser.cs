@@ -192,6 +192,13 @@ public sealed partial class CombatParser
 	{
 		damage = null;
 		var match = TakenCritRegex().Match(line);
+		if(!match.Success)
+		{
+			// Blackthorn writes taken crits as "{attacker} critical hits you ..." (word without
+			// -ly, no chance suffix) and prefixes the timestamp; Eden's shape is handled above.
+			match = BlackthornTakenCritRegex().Match(line);
+		}
+
 		if(!match.Success||this.pendingTaken == null)
 		{
 			return false;
@@ -206,6 +213,13 @@ public sealed partial class CombatParser
 	private bool TryMatchSpellCast(string line)
 	{
 		var match = SpellCastRegex().Match(line);
+		if(!match.Success)
+		{
+			// Blackthorn announces long casts as "You begin casting a X spell!"; the hit lands
+			// when the cast completes, well inside the attribution window.
+			match = BeginCastRegex().Match(line);
+		}
+
 		if(!match.Success||!ExtractTimestamp(match, out var ts))
 		{
 			return false;
@@ -457,6 +471,12 @@ public sealed partial class CombatParser
 
 		if(!match.Success)
 		{
+			// Blackthorn rewords the dealt crit: "You critical hit {target} ... (10%)".
+			match = BlackthornDealtCritRegex().Match(line);
+		}
+
+		if(!match.Success)
+		{
 			return false;
 		}
 
@@ -483,6 +503,12 @@ public sealed partial class CombatParser
 	{
 		miss = null;
 		var match = MeleeMissRegex().Match(line);
+		if(!match.Success)
+		{
+			// Blackthorn drops the "Miss Chance:" label: "You miss! (11.67%)".
+			match = BlackthornMissRegex().Match(line);
+		}
+
 		if(!match.Success||!ExtractTimestamp(match, out var ts))
 		{
 			return false;
@@ -518,6 +544,12 @@ public sealed partial class CombatParser
 	{
 		miss = null;
 		var match = SpellResistRegex().Match(line);
+		if(!match.Success)
+		{
+			// Blackthorn drops the "Resist Chance:" label: "X resists the effect! (25%)".
+			match = BlackthornResistRegex().Match(line);
+		}
+
 		if(!match.Success||!ExtractTimestamp(match, out var ts))
 		{
 			return false;
@@ -731,6 +763,29 @@ public sealed partial class CombatParser
 	// [HH:mm:ss] You fail to execute your {style} perfectly!
 	[GeneratedRegex(@"^\[\d{2}:\d{2}:\d{2}\] You fail to execute your .+? perfectly!", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
 	private static partial Regex StyleFailedRegex();
+
+	// Blackthorn only: "[HH:mm:ss] You critical hit {target} for an additional {N} damage! (10%)"
+	// ("critical" without -ly, timestamped, bare percent suffix). The target is optional so a
+	// spell-style "You critical hit for an additional ..." also matches.
+	[GeneratedRegex(@"^\[(?<ts>\d{2}:\d{2}:\d{2})\] You critical hit (?:(?<target>.+?) for )?an additional (?<crit>\d+) damage!", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
+	private static partial Regex BlackthornDealtCritRegex();
+
+	// Blackthorn only: "[HH:mm:ss] {attacker} critical hits you for an additional {N} damage!"
+	// ("critical hits", unlike Eden's "critically hits you ... (Crit Chance: X%)").
+	[GeneratedRegex(@"^(?:\[(?<ts>\d{2}:\d{2}:\d{2})\] )?(?<attacker>.+?) critical hits you for an additional (?<crit>\d+) damage!$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
+	private static partial Regex BlackthornTakenCritRegex();
+
+	// Blackthorn only: "[HH:mm:ss] You miss! (11.67%)", without the "Miss Chance:" label.
+	[GeneratedRegex(@"^\[(?<ts>\d{2}:\d{2}:\d{2})\] You miss! \([\d.]+%\)$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
+	private static partial Regex BlackthornMissRegex();
+
+	// Blackthorn only: "[HH:mm:ss] {target} resists the effect! (25%)", without the "Resist Chance:" label.
+	[GeneratedRegex(@"^\[(?<ts>\d{2}:\d{2}:\d{2})\] (?<target>.+?) resists the effect! \([\d.]+%\)$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
+	private static partial Regex BlackthornResistRegex();
+
+	// Blackthorn only: "[HH:mm:ss] You begin casting a {spell} spell!", sent for long casts.
+	[GeneratedRegex(@"^\[(?<ts>\d{2}:\d{2}:\d{2})\] You begin casting a (?<spell>.+?) spell!$", RegexOptions.Compiled|RegexOptions.CultureInvariant)]
+	private static partial Regex BeginCastRegex();
 
 	private readonly record struct PendingDamage(TimeOnly Timestamp, string Opponent, int BaseDamage, int Absorbed, bool IsDealt, string? SpellName, bool IsWeaponAttack, string? StyleName = null, bool IsDotTick = false)
 	{
