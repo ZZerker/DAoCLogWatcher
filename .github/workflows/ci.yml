@@ -25,7 +25,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Restore
         run: dotnet restore
@@ -59,11 +59,11 @@ jobs:
       matrix:
         include:
           - rid: win-x64
-            framework: net10.0-windows10.0.17763
+            framework: net11.0-windows10.0.17763
             artifact: DAoCLogWatcher-win-x64.zip
             package_cmd: zip -r ../../DAoCLogWatcher-win-x64.zip .
           - rid: linux-x64
-            framework: net10.0
+            framework: net11.0
             artifact: DAoCLogWatcher-linux-x64.tar.gz
             package_cmd: tar czf ../../DAoCLogWatcher-linux-x64.tar.gz .
 
@@ -72,7 +72,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Generate icon2.ico
         run: |
@@ -107,76 +107,6 @@ jobs:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.artifact }}
 
-  # ── Build Flatpak bundle (only on version tags) ──────────────────────────────
-  flatpak:
-    name: Flatpak
-    needs: test
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Install Flatpak tools
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y flatpak flatpak-builder xvfb
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-
-      - name: Cache Flatpak runtime
-        uses: actions/cache@v4
-        with:
-          path: ~/.local/share/flatpak
-          key: flatpak-runtime-24.08
-
-      - name: Install Flatpak runtime
-        run: |
-          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
-
-      - name: Publish linux-x64 for Flatpak
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          dotnet publish DAoCLogWatcher.UI/DAoCLogWatcher.UI.csproj \
-            -c Release \
-            -f net10.0 \
-            -r linux-x64 \
-            --self-contained true \
-            -p:Flatpak=true \
-            -p:Version="$VERSION" \
-            -o publish/flatpak
-
-      - name: Inject Release Tag and Date into Metainfo
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          CURRENT_DATE=$(date +'%Y-%m-%d')
-          sed -i "s/__VERSION__/$VERSION/g" flatpak/io.github.zzerker.DAoCLogWatcher.metainfo.xml
-          sed -i "s/__DATE__/$CURRENT_DATE/g" flatpak/io.github.zzerker.DAoCLogWatcher.metainfo.xml
-
-      - name: Build Flatpak
-        run: |
-          xvfb-run --auto-servernum flatpak-builder \
-            --user \
-            --disable-rofiles-fuse \
-            --force-clean \
-            --repo=flatpak-repo \
-            flatpak-build-dir \
-            flatpak/io.github.zzerker.DAoCLogWatcher.yml
-
-      - name: Bundle Flatpak
-        run: flatpak build-bundle flatpak-repo DAoCLogWatcher.flatpak io.github.zzerker.DAoCLogWatcher
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: DAoCLogWatcher.flatpak
-          path: DAoCLogWatcher.flatpak
-
   # ── Build AppImage via Velopack (only on version tags) ───────────────────────
   appimage:
     name: AppImage (Velopack)
@@ -207,7 +137,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Build AppImage (Velopack vpk)
         env:
@@ -248,10 +178,10 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Install vpk
-        run: dotnet tool install -g vpk
+        run: dotnet tool install -g vpk --version 1.2.161
 
       - name: Generate icon2.ico
         run: |
@@ -273,7 +203,7 @@ jobs:
       - name: Publish win-x64 for Velopack
         run: |
           dotnet publish DAoCLogWatcher.UI/DAoCLogWatcher.UI.csproj `
-            -c Release -f net10.0-windows10.0.17763 -r win-x64 --self-contained true `
+            -c Release -f net11.0-windows10.0.17763 -r win-x64 --self-contained true `
             -p:Version="$env:PACK_VERSION" `
             -o publish/win-x64
 
@@ -296,7 +226,7 @@ jobs:
   # ── Create GitHub Release and attach binaries ────────────────────────────────
   release:
     name: Create Release
-    needs: [publish, flatpak, appimage, velopack-windows]
+    needs: [publish, appimage, velopack-windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -327,7 +257,6 @@ jobs:
           files: |
             DAoCLogWatcher-win-x64.zip
             DAoCLogWatcher-linux-x64.tar.gz
-            DAoCLogWatcher.flatpak
             velopack-win/*
             velopack-linux/*
           generate_release_notes: true

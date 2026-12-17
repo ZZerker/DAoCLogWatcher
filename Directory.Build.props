@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <!-- Required to restore/build net10.0-windows TFMs on Linux (CI) -->
+    <!-- Required to restore/build net11.0-windows TFMs on Linux (CI) -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <!-- Evaluated before the SDK defaults Version, so this is only true when no -p:Version was passed (CI passes the git tag). -->
     <VersionFromGit Condition="'$(Version)' == ''">true</VersionFromGit>

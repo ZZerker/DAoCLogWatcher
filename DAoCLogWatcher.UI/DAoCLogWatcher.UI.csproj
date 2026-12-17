@@ -1,13 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFrameworks>net10.0;net10.0-windows10.0.17763</TargetFrameworks>
+		<TargetFrameworks>net11.0;net11.0-windows10.0.17763</TargetFrameworks>
 		<Nullable>enable</Nullable>
 		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-	</PropertyGroup>
-
-	<!-- Flatpak/Flathub builds update through the store, so the in-app Velopack updater is compiled out. Set via -p:Flatpak=true. -->
-	<PropertyGroup Condition="'$(Flatpak)' == 'true'">
-		<DefineConstants>$(DefineConstants);FLATPAK</DefineConstants>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows')) Or $(RuntimeIdentifier.StartsWith('win'))">
@@ -28,22 +23,22 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Avalonia" Version="12.1.2" />
+		<PackageReference Include="Avalonia" Version="12.2.2" />
 		<PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
-		<PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
-		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
-		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.2" />
+		<PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+		<PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
 		<!--Condition below is needed to remove the diagnostics package from build output in Release configuration.-->
 		<PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
 			<IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
 			<PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
 		</PackageReference>
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
 		<!-- Avalonia 12.1's FreeDesktop pulls Tmds.DBus.Protocol >= 0.94.1 transitively. Pin 0.94.2
 		     (min patched for CVE-2026-39959) so the CVE fix is enforced above Avalonia's 0.94.1 floor. -->
-		<PackageReference Include="Tmds.DBus.Protocol" Version="0.95.1" />
-		<PackageReference Include="Velopack" Version="1.2.0" />
+		<PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
+		<PackageReference Include="Velopack" Version="1.2.161" />
 		<PackageReference Include="ScottPlot.Avalonia" Version="5.1.59" />
 		<!-- Two transitive packages supply the Linux libSkiaSharp.so at the managed SkiaSharp version: Avalonia.Skia via SkiaSharp.NativeAssets.Linux, and ScottPlot via SkiaSharp.NativeAssets.Linux.NoDependencies. MSBuild conflict resolution picks the fontconfig-linked one, so libfontconfig1 is a runtime requirement.
 		     Never pin SkiaSharp.NativeAssets.Linux* here: a mismatched pin crashed v0.6.0 at startup on Linux (BUG-007). SkiaSharpNativeTests guards this. -->
@@ -57,6 +52,6 @@
 
 	<ItemGroup Condition="$(TargetFramework.Contains('windows'))">
 		<PackageReference Include="Microsoft.Toolkit.Uwp.Notifications" Version="7.1.3" />
-		<PackageReference Include="System.Drawing.Common" Version="10.0.12" />
+		<PackageReference Include="System.Drawing.Common" Version="11.0.1" />
 	</ItemGroup>
 </Project>

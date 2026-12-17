@@ -61,7 +61,7 @@ Performance benchmarking suite using **BenchmarkDotNet** to measure parser throu
 
 ### Prerequisites
 - **Release mode required** (Debug mode skews results)
-- .NET 10.0 SDK
+- .NET 11.0 SDK
 - Admin privileges (for accurate CPU measurements)
 
 ### Run All Benchmarks
@@ -190,7 +190,7 @@ Generates detailed CPU traces (Windows only)
 
 ### Different Runtimes
 ```bash
-dotnet run -c Release --runtimes net10.0 net8.0
+dotnet run -c Release --runtimes net11.0 net8.0
 ```
 
 Compare performance across .NET versions

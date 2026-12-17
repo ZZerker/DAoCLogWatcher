@@ -12,7 +12,7 @@ set -euo pipefail
 #   VERSION=0.4.4 ./appimage/build-appimage.sh
 #
 # Requirements:
-#   - .NET 10 SDK on PATH (or installed in ~/.dotnet)
+#   - .NET 11 SDK on PATH (or installed in ~/.dotnet)
 #   - vpk: the Velopack CLI. Installed automatically as a dotnet global tool if missing.
 #   - An SVG rasterizer for the icon: rsvg-convert, inkscape, or ImageMagick (magick/convert).
 
@@ -50,7 +50,7 @@ export PATH="$PATH:$HOME/.dotnet/tools"
 # --- ensure the Velopack CLI (vpk) is available ------------------------------
 if ! command -v vpk >/dev/null 2>&1; then
 	echo ">> installing Velopack CLI (vpk)"
-	dotnet tool install -g vpk
+	dotnet tool install -g vpk --version 1.2.161
 fi
 
 # --- resolve version ---------------------------------------------------------
@@ -69,14 +69,13 @@ VERSION="${MAJ:-0}.${MIN:-0}.${PATCH:-0}${SUFFIX}"
 echo ">> Building DAoCLogWatcher $VERSION ($RID)"
 
 # --- publish self-contained --------------------------------------------------
-# NOTE: no -p:Flatpak=true here — the AppImage keeps the Velopack updater compiled in (that flag is
-# only for the Flatpak build, which updates through the store). vpk bundles the app files itself, so
-# do not use PublishSingleFile.
+# NOTE: the Velopack updater stays compiled in. vpk bundles the app files itself, so do not use
+# PublishSingleFile.
 PUBLISH_DIR="$REPO_ROOT/publish/appimage"
 rm -rf "$PUBLISH_DIR"
 dotnet publish DAoCLogWatcher.UI/DAoCLogWatcher.UI.csproj \
 	-c Release \
-	-f net10.0 \
+	-f net11.0 \
 	-r "$RID" \
 	--self-contained true \
 	-p:Version="$VERSION" \
