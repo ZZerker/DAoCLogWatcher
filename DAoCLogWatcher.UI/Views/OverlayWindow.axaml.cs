@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -46,7 +47,8 @@ public partial class OverlayWindow: Window
 	protected override void OnOpened(EventArgs e)
 	{
 		base.OnOpened(e);
-		this.RestorePosition();
+		var decision = this.RestorePosition();
+		this.LogOpenDiagnostics(decision);
 		this.ApplyClickThrough();
 		this.topmostTimer.Start();
 	}
@@ -66,6 +68,10 @@ public partial class OverlayWindow: Window
 			this.ApplyClickThrough();
 			// Locking is the natural end of an edit session — persist position + opacity.
 			this.SavePosition();
+		}
+		else if(e.PropertyName == nameof(OverlayViewModel.ResetPositionRequested)&&this.viewModel.ResetPositionRequested)
+		{
+			this.PlaceAtDefault();
 		}
 	}
 
@@ -125,23 +131,59 @@ public partial class OverlayWindow: Window
 		}
 	}
 
-	private void RestorePosition()
+	private PixelSize CurrentPixelSize()
+	{
+		return PixelSize.FromSize(this.ClientSize, this.RenderScaling);
+	}
+
+	private bool IsRectOnScreen(PixelPoint point)
+	{
+		var areas = this.Screens.All.Select(s => s.WorkingArea).ToList();
+		return OverlayPlacement.IsFullyInsideAnyArea(areas, point, this.CurrentPixelSize());
+	}
+
+	private string RestorePosition()
 	{
 		if(!this.settings.OverlayX.HasValue||!this.settings.OverlayY.HasValue)
 		{
 			this.PlaceAtDefault();
-			return;
+			return "default (nothing saved)";
 		}
 
 		var point = new PixelPoint((int)this.settings.OverlayX.Value, (int)this.settings.OverlayY.Value);
-		var onScreen = this.Screens.All.Any(s => s.Bounds.Contains(point));
-		if(onScreen)
+		if(this.IsRectOnScreen(point))
 		{
 			this.Position = point;
+			return "restored saved position";
 		}
-		else
+
+		this.PlaceAtDefault();
+		return "default (saved rectangle not inside any working area)";
+	}
+
+	private void LogOpenDiagnostics(string decision)
+	{
+		try
 		{
-			this.PlaceAtDefault();
+			var handle = this.TryGetPlatformHandle();
+			var screens = string.Join("; ", this.Screens.All.Select((s, i) =>
+					$"#{i} bounds={s.Bounds} work={s.WorkingArea} scale={s.Scaling} primary={s.IsPrimary}"));
+			AppLog.Info("Overlay.Open",
+			            $"handle={handle?.HandleDescriptor ?? "none"} session={Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? "unset"} "
+			            +$"screens=[{screens}] saved=({Convert.ToString(this.settings.OverlayX, CultureInfo.InvariantCulture) ?? "null"},{Convert.ToString(this.settings.OverlayY, CultureInfo.InvariantCulture) ?? "null"}) "
+			            +$"decision={decision}");
+
+			var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+			timer.Tick += (_, _) =>
+			{
+				timer.Stop();
+				AppLog.Info("Overlay.Open", $"after 1s: position={this.Position} size={this.CurrentPixelSize()} scaling={this.RenderScaling}");
+			};
+			timer.Start();
+		}
+		catch(Exception ex)
+		{
+			AppLog.Exception("OverlayWindow.LogOpenDiagnostics", ex);
 		}
 	}
 
@@ -160,8 +202,9 @@ public partial class OverlayWindow: Window
 
 	private void SavePosition()
 	{
-		// A Reset cleared the saved position; don't let a subsequent close drag it back.
-		if(!this.viewModel.ResetPositionRequested)
+		// A Reset cleared the saved position; don't let a subsequent close drag it back. On X11 Avalonia can
+		// report a stale or bogus Position, so only persist a rectangle that is fully on a screen.
+		if(!this.viewModel.ResetPositionRequested&&this.IsRectOnScreen(this.Position))
 		{
 			this.settings.OverlayX = this.Position.X;
 			this.settings.OverlayY = this.Position.Y;

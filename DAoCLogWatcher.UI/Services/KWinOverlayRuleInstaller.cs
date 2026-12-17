@@ -13,20 +13,21 @@ namespace DAoCLogWatcher.UI.Services;
 /// is an XWayland window that KWin otherwise stacks below a focused fullscreen game; the rule lifts
 /// just the overlay above it while leaving the game untouched.
 ///
-/// Idempotent and best-effort: no-op on Windows, on X11, and on non-KDE desktops. Works inside the
-/// Flatpak sandbox too: the host home is exposed via --filesystem=home, so the rule is written to the
-/// host's ~/.config/kwinrulesrc (XDG_CONFIG_HOME is sandbox-redirected and KWin never reads it). Never
-/// modifies unrelated rules, and any failure is logged rather than thrown so it can't break startup.
+/// Idempotent and best-effort: no-op on Windows, on X11, and on non-KDE desktops. Never modifies
+/// unrelated rules, and any failure is logged rather than thrown so it can't break startup.
 /// </summary>
 internal static class KWinOverlayRuleInstaller
 {
 	// Must stay in sync with OverlayWindow's Title and the WmClass set in Program.cs.
-	private const string OverlayTitle = "DAoC Overlay";
-	private const string WmClass = "io.github.zzerker.DAoCLogWatcher";
+	private const string OVERLAY_TITLE = "DAoC Overlay";
+	// Program.cs sets WM_CLASS "DAoCLogWatcher" for the AppImage and "io.github.zzerker.DAoCLogWatcher" otherwise.
+	// KWin wmclassmatch 2 is a substring match, so the short name covers both.
+	private const string WM_CLASS = "DAoCLogWatcher";
+	private const string WM_CLASS_MATCH_SUBSTRING = "2";
 
-	// True when a KWin overlay rule should be written: a KDE Plasma Wayland session (Flatpak included, as
-	// we target the host ~/.config via RulesFilePath) and no matching rule is present yet. Read-only:
-	// never writes anything and never throws — any failure is logged and treated as "not needed".
+	// True when a KWin overlay rule should be written: a KDE Plasma Wayland session and no matching rule
+	// is present yet. Read-only: never writes anything and never throws; any failure is logged and
+	// treated as "not needed".
 	public static bool IsNeeded()
 	{
 		try
@@ -60,7 +61,7 @@ internal static class KWinOverlayRuleInstaller
 
 			if(!TryBuildWithOverlayRule(existing, () => Guid.NewGuid().ToString(), out var updated))
 			{
-				return; // a matching rule is already present (ours or a manually-imported one)
+				return; // an up-to-date rule is already present (ours or a manually-imported one)
 			}
 
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -99,21 +100,24 @@ internal static class KWinOverlayRuleInstaller
 	{
 		var groups = ParseGroups(existing);
 
-		if(groups.Any(IsOverlayRule))
+		if(groups.Any(IsCurrentOverlayRule))
 		{
 			updated = existing;
 			return false;
 		}
 
+		// An older rule (exact match on the long io.github.zzerker class) never matches the AppImage's class; rewrite it in place.
+		var outdated = groups.FirstOrDefault(IsOverlayRule);
+		if(outdated != null)
+		{
+			ApplyOverlayRuleSettings(outdated);
+			updated = Serialize(groups);
+			return true;
+		}
+
 		var uuid = uuidFactory();
 		var rule = new Group(uuid);
-		rule.Set("Description", "DAoC Log Watcher overlay - keep above fullscreen (KDE Wayland)");
-		rule.Set("layer", "osd");
-		rule.Set("layerrule", "2");
-		rule.Set("title", OverlayTitle);
-		rule.Set("titlematch", "1");
-		rule.Set("wmclass", WmClass);
-		rule.Set("wmclassmatch", "1");
+		ApplyOverlayRuleSettings(rule);
 
 		var general = groups.FirstOrDefault(g => g.Name == "General");
 		if(general == null)
@@ -134,19 +138,34 @@ internal static class KWinOverlayRuleInstaller
 		return true;
 	}
 
+	private static void ApplyOverlayRuleSettings(Group rule)
+	{
+		rule.Set("Description", "DAoC Log Watcher overlay - keep above fullscreen (KDE Wayland)");
+		rule.Set("layer", "osd");
+		rule.Set("layerrule", "2");
+		rule.Set("title", OVERLAY_TITLE);
+		rule.Set("titlematch", "1");
+		rule.Set("wmclass", WM_CLASS);
+		rule.Set("wmclassmatch", WM_CLASS_MATCH_SUBSTRING);
+	}
+
+	// Any osd rule whose class mentions the app, whatever its match mode: ours, current or outdated.
 	private static bool IsOverlayRule(Group g)
 	{
-		return string.Equals(g.Get("wmclass"), WmClass, StringComparison.Ordinal)
+		return (g.Get("wmclass")?.Contains(WM_CLASS, StringComparison.OrdinalIgnoreCase) ?? false)
 				&&string.Equals(g.Get("layer"), "osd", StringComparison.Ordinal);
+	}
+
+	private static bool IsCurrentOverlayRule(Group g)
+	{
+		return IsOverlayRule(g)
+				&&string.Equals(g.Get("wmclass"), WM_CLASS, StringComparison.Ordinal)
+				&&string.Equals(g.Get("wmclassmatch"), WM_CLASS_MATCH_SUBSTRING, StringComparison.Ordinal);
 	}
 
 	private static string RulesFilePath()
 	{
-		// Inside the Flatpak sandbox, XDG_CONFIG_HOME is redirected into the per-app tree
-		// (~/.var/app/<id>/config), which KWin never reads. HOME still points at the real host home
-		// (exposed via --filesystem=home), so write to the host's ~/.config/kwinrulesrc directly.
-		var inFlatpak = Environment.GetEnvironmentVariable("FLATPAK_ID") != null;
-		var configHome = inFlatpak?null:Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+		var configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
 		if(string.IsNullOrEmpty(configHome))
 		{
 			configHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");

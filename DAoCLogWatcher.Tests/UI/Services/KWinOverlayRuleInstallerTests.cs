@@ -50,7 +50,59 @@ public sealed class KWinOverlayRuleInstallerTests
 		updated.Should().Contain("layer=osd");
 		updated.Should().Contain("layerrule=2");
 		updated.Should().Contain("title=DAoC Overlay");
-		updated.Should().Contain("wmclass=io.github.zzerker.DAoCLogWatcher");
+		updated.Should().Contain("wmclass=DAoCLogWatcher");
+		updated.Should().Contain("wmclassmatch=2");
+	}
+
+	[Fact]
+	public void OldExactLongClassRule_IsMigratedInPlace()
+	{
+		var existing =
+				"[General]\n" +
+				"count=1\n" +
+				"rules=abc12345-0000-0000-0000-000000000000\n" +
+				"\n" +
+				"[abc12345-0000-0000-0000-000000000000]\n" +
+				"Description=old\n" +
+				"layer=osd\n" +
+				"layerrule=2\n" +
+				"title=DAoC Overlay\n" +
+				"titlematch=1\n" +
+				"wmclass=io.github.zzerker.DAoCLogWatcher\n" +
+				"wmclassmatch=1\n";
+
+		var changed = KWinOverlayRuleInstaller.TryBuildWithOverlayRule(existing, () => "should-not-be-used", out var updated);
+
+		changed.Should().BeTrue();
+		updated.Should().Contain("[abc12345-0000-0000-0000-000000000000]");
+		updated.Should().Contain("wmclass=DAoCLogWatcher\n");
+		updated.Should().Contain("wmclassmatch=2");
+		updated.Should().NotContain("io.github.zzerker");
+		updated.Should().NotContain("should-not-be-used");
+		updated.Should().Contain("count=1");
+		updated.Split('[').Length.Should().Be(3, "General plus the single migrated rule");
+	}
+
+	[Fact]
+	public void CurrentRule_IsLeftUntouched()
+	{
+		var existing =
+				"[General]\n" +
+				"count=1\n" +
+				"rules=abc12345-0000-0000-0000-000000000000\n" +
+				"\n" +
+				"[abc12345-0000-0000-0000-000000000000]\n" +
+				"layer=osd\n" +
+				"layerrule=2\n" +
+				"title=DAoC Overlay\n" +
+				"titlematch=1\n" +
+				"wmclass=DAoCLogWatcher\n" +
+				"wmclassmatch=2\n";
+
+		var changed = KWinOverlayRuleInstaller.TryBuildWithOverlayRule(existing, Uuid, out var updated);
+
+		changed.Should().BeFalse();
+		updated.Should().Be(existing);
 	}
 
 	[Fact]
@@ -74,8 +126,8 @@ public sealed class KWinOverlayRuleInstallerTests
 				"Description=my own\n" +
 				"layer=osd\n" +
 				"layerrule=2\n" +
-				"wmclass=io.github.zzerker.DAoCLogWatcher\n" +
-				"wmclassmatch=1\n" +
+				"wmclass=DAoCLogWatcher\n" +
+				"wmclassmatch=2\n" +
 				"\n" +
 				"[General]\n" +
 				"count=1\n" +
